@@ -214,3 +214,11 @@ pub fn migrate_legacy(dir: &Path) -> bool {
     log(format!("Данные перенесены из {}", src.display()));
     true
 }
+
+#[cfg(test)]
+pub fn temp_store(tag: &str) -> std::sync::Arc<Store> {
+    std::env::set_var("W1SS_NO_KEYCHAIN", "1");
+    let dir = std::env::temp_dir().join(format!("w1ss-test-{tag}-{}-{}", std::process::id(), rand::random::<u32>()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::sync::Arc::new(Store::open(dir))
+}

@@ -13,7 +13,7 @@ pub static SOURCES: LazyLock<Vec<Value>> =
     LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../assets/sources.json")).ok().and_then(|v| v.as_array().cloned()).unwrap_or_default());
 static META: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../assets/news_meta.json")).unwrap_or(Value::Null));
 
-const FINNHUB_ALLOWED: &[(&str, &str, &str)] = &[
+pub const FINNHUB_ALLOWED: &[(&str, &str, &str)] = &[
     ("reuters", "Reuters", "reuters"), ("bloomberg", "Bloomberg", "bloomberg"), ("cnbc", "CNBC", "cnbc"),
     ("marketwatch", "MarketWatch", "dowjones"), ("wsj", "Wall Street Journal", "dowjones"), ("financial times", "Financial Times", "ft"),
     ("associated press", "Associated Press", "ap"), ("ap news", "Associated Press", "ap"),

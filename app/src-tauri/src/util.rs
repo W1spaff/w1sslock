@@ -194,8 +194,19 @@ static OFFSET_NO_COLON: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([+-]\d{
 /// Lenient time parser (RFC 3339, RFC 2822, "YYYY-MM-DD HH:MM:SS [UTC]", dates) like Ruby's Time.parse.
 pub fn parse_time(s: &str) -> Option<DateTime<Utc>> {
     let s = s.trim();
+    // feeds often wrap the date in CDATA (Federal Reserve) — Ruby's Time.parse simply looked past it
+    let s = s.strip_prefix("<![CDATA[").and_then(|x| x.strip_suffix("]]>")).unwrap_or(s).trim();
     if s.is_empty() {
         return None;
+    }
+    // named US/European zones that RFC 2822 parsing in chrono does not accept
+    let named = [(" EST", " -0500"), (" EDT", " -0400"), (" CST", " -0600"), (" CDT", " -0500"), (" MST", " -0700"), (" MDT", " -0600"),
+                 (" PST", " -0800"), (" PDT", " -0700"), (" CET", " +0100"), (" CEST", " +0200"), (" BST", " +0100"), (" EET", " +0200"), (" EEST", " +0300")];
+    if let Some((z, off)) = named.iter().find(|(z, _)| s.ends_with(z)) {
+        let fixed = format!("{}{}", &s[..s.len() - z.len()], off);
+        if let Some(t) = parse_time(&fixed) {
+            return Some(t);
+        }
     }
     if let Ok(t) = DateTime::parse_from_rfc3339(s) {
         return Some(t.with_timezone(&Utc));
@@ -207,21 +218,32 @@ pub fn parse_time(s: &str) -> Option<DateTime<Utc>> {
     if let Ok(t) = DateTime::parse_from_rfc3339(&fixed) {
         return Some(t.with_timezone(&Utc));
     }
+    // RFC 2822 variants chrono rejects (single-digit day without weekday), "December 1, 2026 18:53:36 +0000"
+    for f in ["%a, %d %b %Y %H:%M:%S %z", "%d %b %Y %H:%M:%S %z", "%a, %d %b %Y %H:%M %z", "%B %d, %Y %H:%M:%S %z", "%b %d, %Y %H:%M:%S %z"] {
+        if let Ok(t) = DateTime::parse_from_str(s, f) {
+            return Some(t.with_timezone(&Utc));
+        }
+    }
+    // no zone given: UTC only when the text says so, otherwise local time (as Ruby's Time.parse does)
+    let utc = s.ends_with(" UTC") || s.ends_with(" GMT") || s.ends_with('Z');
     let t2 = s.trim_end_matches(" UTC").trim_end_matches(" GMT").trim_end_matches('Z');
-    for f in ["%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M:%S%.f", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M"] {
+    let from_naive = |n: NaiveDateTime| -> Option<DateTime<Utc>> {
+        if utc { Some(Utc.from_utc_datetime(&n)) } else { chrono::Local.from_local_datetime(&n).earliest().map(|t| t.with_timezone(&Utc)) }
+    };
+    for f in ["%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M:%S%.f", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M", "%a, %d %b %Y %H:%M:%S", "%d %b %Y %H:%M:%S"] {
         if let Ok(n) = NaiveDateTime::parse_from_str(t2, f) {
-            return Some(Utc.from_utc_datetime(&n));
+            return from_naive(n);
         }
     }
     for f in ["%Y-%m-%d", "%d.%m.%Y", "%Y/%m/%d"] {
         if let Ok(d) = NaiveDate::parse_from_str(t2, f) {
-            return Some(Utc.from_utc_datetime(&d.and_hms_opt(0, 0, 0)?));
+            return from_naive(d.and_hms_opt(0, 0, 0)?);
         }
     }
-    // RFC 2822 variants chrono rejects (single-digit day without weekday, named zones like EST)
-    for f in ["%a, %d %b %Y %H:%M:%S %z", "%d %b %Y %H:%M:%S %z", "%a, %d %b %Y %H:%M %z"] {
-        if let Ok(t) = DateTime::parse_from_str(s, f) {
-            return Some(t.with_timezone(&Utc));
+    // a bare time ("T03:30:00") means today
+    if let Some(rest) = t2.strip_prefix('T') {
+        if let Ok(tm) = chrono::NaiveTime::parse_from_str(rest, "%H:%M:%S") {
+            return from_naive(chrono::Local::now().date_naive().and_time(tm));
         }
     }
     None
@@ -360,5 +382,32 @@ pub fn fmt_signed(v: f64, d: usize) -> String {
         format!("+{:.*}", d, v)
     } else {
         format!("{:.*}", d, v)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn lenient_dates_like_ruby() {
+        let want = Utc.with_ymd_and_hms(2026, 11, 25, 12, 25, 0).unwrap();
+        assert_eq!(parse_time("<![CDATA[Wed, 25 Nov 2026 12:25:00 GMT]]>"), Some(want));
+        assert_eq!(parse_time("Wed, 25 Nov 2026 07:25:00 EST"), Some(want));
+        assert_eq!(parse_time("2026-11-25T12:25:00Z"), Some(want));
+        assert_eq!(parse_time("2026-11-25T14:25:00+0200"), Some(want));
+        assert_eq!(parse_time("November 25, 2026 12:25:00 +0000"), Some(want));
+        assert_eq!(parse_time("2026-11-25 12:25:00 UTC"), Some(want));
+        assert!(parse_time("garbage").is_none());
+    }
+
+    /// W1SS_DATES=<file> W1SS_DATES_OUT=<file> cargo test dates_from_file -- --ignored : "<input>\t<parsed|nil>" per line
+    #[test]
+    #[ignore]
+    fn dates_from_file() {
+        let mut out = String::new();
+        for l in std::fs::read_to_string(std::env::var("W1SS_DATES").unwrap()).unwrap().lines() {
+            out += &format!("{l}\t{}\n", parse_time(l).map(iso_at).unwrap_or("nil".into()));
+        }
+        std::fs::write(std::env::var("W1SS_DATES_OUT").unwrap(), out).unwrap();
     }
 }
