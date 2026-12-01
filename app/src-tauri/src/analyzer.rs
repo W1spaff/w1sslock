@@ -1,4 +1,4 @@
-//! News analysis (port of lib/analyzer.rb): credibility + market-impact signals.
+//! News analysis: credibility + market-impact signals.
 //! Stage 1 (instant): keyword rules for every new item. Stage 2 (AI): better summaries in both languages,
 //! importance, credibility — one report per event, prioritised (what the reader looks at, official/important, newest).
 use crate::llm;

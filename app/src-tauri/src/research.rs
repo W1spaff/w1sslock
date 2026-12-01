@@ -1,4 +1,4 @@
-//! Research reader (port of lib/research.rb): keeps reading free, reputable trading research; the local AI turns each
+//! Research reader: keeps reading free, reputable trading research; the local AI turns each
 //! article into a one-sentence finding, the strength of evidence and which of the app's questions it is about.
 //! Findings never become trading rules directly — questions are answered by the app's own shadow tests.
 //! Copyrighted books are not downloaded; only freely published articles are read.

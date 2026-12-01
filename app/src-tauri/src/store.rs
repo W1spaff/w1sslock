@@ -1,5 +1,5 @@
 //! Persistent state (state.json, same format as the Ruby app) and settings (config.json without secrets;
-//! API keys are kept in the macOS Keychain). Port of lib/store.rb plus data migration.
+//! API keys are kept in the macOS Keychain).
 use crate::{i18n, keychain, util::*};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
@@ -184,35 +184,6 @@ impl Store {
             *s = fresh;
         });
     }
-}
-
-/// First launch: copy the Ruby app's data folder (state, config, login sessions, price samples, certificates).
-/// The old folder is left untouched as a backup. Returns true when something was copied.
-pub fn migrate_legacy(dir: &Path) -> bool {
-    if dir.join("state.json").exists() {
-        return false;
-    }
-    let home = std::env::var("HOME").unwrap_or_default();
-    let candidates = [format!("{home}/W1ssLock/data"), format!("{home}/NewsLab/data")];
-    let Some(src) = candidates.iter().map(PathBuf::from).find(|p| p.join("state.json").exists()) else { return false };
-    std::fs::create_dir_all(dir).ok();
-    for f in ["state.json", "config.json", "sessions.json", "ticks.json"] {
-        let from = src.join(f);
-        if from.exists() {
-            let _ = std::fs::copy(&from, dir.join(f));
-        }
-    }
-    let tls = src.join("tls");
-    if tls.is_dir() {
-        std::fs::create_dir_all(dir.join("tls")).ok();
-        if let Ok(rd) = std::fs::read_dir(&tls) {
-            for e in rd.flatten() {
-                let _ = std::fs::copy(e.path(), dir.join("tls").join(e.file_name()));
-            }
-        }
-    }
-    log(format!("Данные перенесены из {}", src.display()));
-    true
 }
 
 #[cfg(test)]

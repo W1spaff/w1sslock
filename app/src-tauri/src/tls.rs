@@ -1,4 +1,4 @@
-//! Own HTTPS certificate for access from the home network (port of lib/tls.rb). An own root CA (10 years, install
+//! Own HTTPS certificate for access from the home network. An own root CA (10 years, install
 //! it on the phone once) signs a server certificate (397 days) renewed when the Mac's address changes or < 30 days
 //! remain. Kept in <data>/tls/, private keys chmod 600. No outside service.
 use crate::importer::b64decode;

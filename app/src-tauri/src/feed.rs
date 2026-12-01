@@ -1,4 +1,4 @@
-//! Prices for the demo terminal /trade (port of lib/feed.rb). Real data only:
+//! Prices for the demo terminal /trade. Real data only:
 //!   Binance (no key): crypto + PAXG — real bid/ask and candles; Finnhub: US stocks/ETFs — real last price, modelled spread,
 //!   candles built from the app's own samples; Twelve Data (free key): gold, silver, FX — 800 requests/day budget.
 //! Without data an instrument shows "no data" and cannot be traded.

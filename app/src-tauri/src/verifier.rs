@@ -1,4 +1,4 @@
-//! Fake-news protection (port of lib/verifier.rb): groups reports of one event into "stories"; a story may be traded
+//! Fake-news protection: groups reports of one event into "stories"; a story may be traded
 //! only when it is an official statement from a tier-1 source, or reported by at least N independent owners within
 //! the time window. Opinion, analysis, rumours, speculation and low-credibility items never confirm.
 use crate::store::Store;

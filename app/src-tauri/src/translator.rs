@@ -1,5 +1,5 @@
-//! Headline translation with Apple's built-in translator through two macOS Shortcuts "W1ssLock RU" / "W1ssLock EN"
-//! (port of lib/translator.rb). Free, fast, no AI.
+//! Headline translation with Apple's built-in translator through two macOS Shortcuts "W1ssLock RU" / "W1ssLock EN".
+//! Free, fast, no AI.
 use crate::store::Store;
 use crate::tr;
 use crate::util::*;

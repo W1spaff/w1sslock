@@ -1,4 +1,4 @@
-//! Learning journal (port of lib/learnlog.rb): a dated record of what the app learned and what it changed.
+//! Learning journal: a dated record of what the app learned and what it changed.
 //! Every 10 minutes it compares the current state with the last review and writes down the differences.
 use crate::analyzer::EVENT_TYPES;
 use crate::i18n::t0;

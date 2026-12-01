@@ -1,4 +1,4 @@
-//! Virtual trading on verified stories + learning from results (port of lib/trader.rb). No real orders, ever.
+//! Virtual trading on verified stories + learning from results. No real orders, ever.
 use crate::market::Prices;
 use crate::shadow::{Shadow, MIN_SAMPLES};
 use crate::store::Store;

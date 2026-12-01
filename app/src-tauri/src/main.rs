@@ -117,7 +117,6 @@ fn main() {
     let dir = data_dir();
     let _ = std::fs::create_dir_all(&dir);
     set_log_file(dir.join("w1sslock.log"));
-    store::migrate_legacy(&dir);
     let core = app::App::new(dir.clone());
     let cfg = core.store.config();
     let lang = if cfg.s("language") == "en" { "en" } else { "ru" };

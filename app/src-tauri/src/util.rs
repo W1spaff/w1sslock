@@ -1,4 +1,4 @@
-//! Shared helpers (port of lib/util.rb): log, HTTP client, text and time utilities, JSON access helpers.
+//! Shared helpers: log, HTTP client, text and time utilities, JSON access helpers.
 use chrono::{DateTime, NaiveDate, NaiveDateTime, TimeZone, Utc};
 use regex::Regex;
 use serde_json::{Map, Value};

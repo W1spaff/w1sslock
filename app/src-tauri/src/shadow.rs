@@ -1,4 +1,4 @@
-//! Shadow tests and experiments (port of lib/shadow.rb): every news signal is checked on real prices without money.
+//! Shadow tests and experiments: every news signal is checked on real prices without money.
 //! Price at the news, path every 3 minutes for an hour, results at 5/15/30/60 min after costs, with conditions.
 //! 48 exit strategies with 95 % confidence intervals; only a strategy whose whole interval is above zero is "proven".
 use crate::market::Prices;

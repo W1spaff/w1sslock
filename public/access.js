@@ -25,7 +25,7 @@
       <div class="muted" style="margin-top:4px">${T('Отпечаток сертификата сервера (SHA-256)')}: <code style="word-break:break-all">${esc(st.fingerprint || '—')}</code></div>
       <div class="muted" style="margin-top:6px">${T('Чтобы предупреждения не было: откройте на телефоне {u}, установите профиль (iPhone: Настройки → Профиль загружен → Установить), затем включите доверие: Основные → Об этом устройстве → Доверие сертификатам → W1ssLock root.', { u: `<code>${esc(st.urls[0].replace('/trade', '/w1sslock-ca.crt'))}</code>` })}</div>
       <div class="muted" style="margin-top:4px">${T('Отпечаток корневого сертификата (SHA-256)')}: <code style="word-break:break-all">${esc(st.ca_fingerprint || '—')}</code></div>
-      <div class="muted" style="margin-top:4px">${T('Если macOS спросит, разрешить ли входящие подключения для ruby, — разрешите. В рабочих и гостевых сетях устройства часто изолированы друг от друга, тогда доступ работает только дома.')}</div>`
+      <div class="muted" style="margin-top:4px">${T('Если macOS спросит, разрешить ли входящие подключения для W1ssLock, — разрешите. В рабочих и гостевых сетях устройства часто изолированы друг от друга, тогда доступ работает только дома.')}</div>`
       : st.error ? `<div class="neg">${esc(st.error)}</div>` : '') +
       `<div style="margin-top:8px"><b>${T('Устройства с входом')}:</b> ${st.sessions.length ? st.sessions.map(s => `${esc(s.ip)} · ${esc((s.agent || '').replace(/\(.*?\)/g, '').slice(0, 40))} · ${new Date(s.last).toLocaleString(LOCALE)}`).join('<br>') : T('нет')}</div>`;
   }

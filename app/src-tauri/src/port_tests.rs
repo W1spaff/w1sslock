@@ -1,4 +1,4 @@
-//! Ports of test/finance_test.rb and test/strategies_test.rb (temporary data folder, network faked by testkit).
+//! Finance and strategy tests (temporary data folder, network faked by testkit).
 use crate::finance::{self, Rates};
 use crate::importer;
 use crate::market::{Prices, Quote};
@@ -227,7 +227,7 @@ fn strategies_lab_and_manual_assets() {
             "reset keeps real investments and the strategy lab");
 }
 
-// ---------------------------------------------------------------- port of test/notify_test.rb (delivery part); nothing is really sent
+// ---------------------------------------------------------------- notification delivery; nothing is really sent
 static SENT: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
 static TG_DOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 fn fake_send(ch: &str, text: &str) -> String {

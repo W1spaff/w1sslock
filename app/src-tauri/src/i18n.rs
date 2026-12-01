@@ -1,5 +1,5 @@
-//! Server-side texts in the chosen language (port of lib/i18n.rb). Russian is the source; English comes from
-//! assets/en_text.json (exported from the Ruby app). t("Текст {n}", &[("n", "5")]).
+//! Server-side texts in the chosen language. Russian is the source; English comes from
+//! assets/en_text.json. t("Текст {n}", &[("n", "5")]).
 use serde_json::{Map, Value};
 use std::sync::{LazyLock, RwLock};
 

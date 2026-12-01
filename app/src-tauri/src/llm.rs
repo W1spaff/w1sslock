@@ -1,4 +1,4 @@
-//! Which AI analyses news and transactions (port of lib/llm.rb + lib/claude.rb):
+//! Which AI analyses news and transactions:
 //!   local  - free open model on this Mac through Ollama (http://127.0.0.1:11434)
 //!   claude - Claude API (paid, needs a key)
 //!   rules  - no AI, keyword rules only

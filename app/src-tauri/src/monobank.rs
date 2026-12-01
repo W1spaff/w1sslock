@@ -1,4 +1,4 @@
-//! monobank official personal API, read-only (port of lib/monobank.rb). Each endpoint at most once per 60 s;
+//! monobank official personal API, read-only. Each endpoint at most once per 60 s;
 //! one statement request covers at most 31 days + 1 hour. At most one request per 61 s in total.
 use crate::finance::{categorize, currency, local_fmt};
 use crate::store::Store;

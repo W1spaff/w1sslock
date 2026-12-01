@@ -1,4 +1,4 @@
-//! Login for access from other devices (port of lib/auth.rb). Requests from this Mac itself need no login.
+//! Login for access from other devices. Requests from this Mac itself need no login.
 //! Only a PBKDF2-HMAC-SHA256 hash (200 000 rounds, random salt) is stored — same format as the Ruby app, so an
 //! existing password keeps working. Session tokens are stored as SHA-256 only; 30 days; 5 wrong passwords lock an
 //! address for 15 minutes.

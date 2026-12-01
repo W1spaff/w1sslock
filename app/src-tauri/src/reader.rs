@@ -1,4 +1,4 @@
-//! Reader view (port of lib/reader.rb): downloads a news article and keeps only its text.
+//! Reader view: downloads a news article and keeps only its text.
 //! Only URLs already in the news feed are opened (never arbitrary addresses).
 use crate::store::Store;
 use crate::tr;

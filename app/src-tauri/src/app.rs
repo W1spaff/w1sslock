@@ -1,4 +1,4 @@
-//! The application (port of the App class in server.rb): owns every component, runs the background workers and
+//! The application: owns every component, runs the background workers and
 //! builds the JSON the frontend asks for. Virtual money only — this program never places real orders.
 use crate::analyzer::{Analyzer, EVENT_TYPES, UNIVERSE};
 use crate::auth::Auth;

@@ -1,4 +1,4 @@
-//! Market data (port of lib/market.rb): Finnhub quotes (free key) or synthetic demo prices for testing,
+//! Market data: Finnhub quotes (free key) or synthetic demo prices for testing,
 //! USD→EUR rate (ECB via frankfurter.dev), cached generic Finnhub GETs sharing a per-minute call budget.
 use crate::store::Store;
 use crate::util::*;

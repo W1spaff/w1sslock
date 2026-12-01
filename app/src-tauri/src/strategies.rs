@@ -1,4 +1,4 @@
-//! Strategy lab (port of lib/strategies.rb): other ways to invest, compared side by side on REAL prices and rates —
+//! Strategy lab: other ways to invest, compared side by side on REAL prices and rates —
 //! virtual money only. Every strategy gets the same virtual 10 000 EUR and is valued with real data; if a source
 //! has no data the strategy waits — nothing is invented. P2P/deposits are tracked from the user's entries (ManualAssets).
 use crate::finance::Rates;

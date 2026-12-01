@@ -1,4 +1,4 @@
-//! Bank statement import (CSV or Excel .xlsx) for banks without a personal API (port of lib/importer.rb).
+//! Bank statement import (CSV or Excel .xlsx) for banks without a personal API.
 //! The user maps columns once per bank; the mapping is remembered for the next import.
 use crate::tr;
 use crate::util::*;

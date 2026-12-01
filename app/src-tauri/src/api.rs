@@ -1,4 +1,4 @@
-//! Request routing (port of the routes, static files and access guard of server.rb). One handler serves both the
+//! Request routing. One handler serves both the
 //! app window (custom w1ss:// scheme — always "this Mac") and the optional HTTPS server for the phone on the home
 //! network (port 4601, password + session cookie).
 use crate::app::App;

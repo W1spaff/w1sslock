@@ -1,4 +1,4 @@
-//! Accounting for the two VIRTUAL accounts (port of lib/ledger.rb), built from recorded trades:
+//! Accounting for the two VIRTUAL accounts, built from recorded trades:
 //!   auto — the automatic news trader (EUR): result before costs + fees and spread
 //!   demo — the manual demo terminal /trade (USD): realised profit/loss
 use crate::store::Store;

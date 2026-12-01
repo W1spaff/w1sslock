@@ -1,4 +1,4 @@
-//! Demo (paper) broker for /trade (port of lib/broker.rb) — VIRTUAL MONEY ONLY.
+//! Demo (paper) broker for /trade — VIRTUAL MONEY ONLY.
 //! Lots, contract sizes, leverage → margin; balance/equity/free margin/margin level; market and pending orders;
 //! SL/TP; margin call at 100 %, stop-out at 50 %. Every trade = preview → one-time ticket (90 s) → execute(ticket).
 use crate::feed::{spec, Feed};

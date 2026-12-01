@@ -1,4 +1,4 @@
-//! Trading-terminal data (port of lib/terminal.rb): economic calendar (ForexFactory), earnings calendar (Finnhub),
+//! Trading-terminal data: economic calendar (ForexFactory), earnings calendar (Finnhub),
 //! market overview, market mood (calm/normal/stress), world exchange sessions with daylight saving.
 use crate::market::Prices;
 use crate::store::Store;

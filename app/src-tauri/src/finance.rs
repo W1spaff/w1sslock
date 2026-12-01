@@ -1,4 +1,4 @@
-//! Personal accounting (port of lib/finance.rb + lib/fin_assistant.rb): categories, own-transfer detection, budgets,
+//! Personal accounting: categories, own-transfer detection, budgets,
 //! subscriptions, NBU rates and the AI helper. Money in major units, base currency UAH.
 use crate::store::Store;
 use crate::tr;

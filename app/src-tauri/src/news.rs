@@ -1,4 +1,4 @@
-//! News collection from an allowlist of qualified sources (port of lib/news.rb).
+//! News collection from an allowlist of qualified sources.
 //! Tier 1 = official sources, tier 2 = established newsrooms, tier 3 = aggregators/blogs (never confirm alone).
 //! "owner" groups outlets of one company (WSJ + MarketWatch = one source).
 use crate::store::Store;

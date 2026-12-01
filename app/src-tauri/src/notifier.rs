@@ -1,4 +1,4 @@
-//! Phone alerts (port of lib/notifier.rb): important verified news, virtual trade results, morning/evening digests,
+//! Phone alerts: important verified news, virtual trade results, morning/evening digests,
 //! weekly/monthly summaries, your own price/keyword alerts, warnings before big economic releases.
 //! Channels: Telegram bot, iMessage (Messages app on this Mac), WhatsApp via CallMeBot. Failed sends retry at 2/5/10/20 min.
 use crate::market::Prices;
