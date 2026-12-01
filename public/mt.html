@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>W1ssLock Trade</title>
+<link rel="stylesheet" href="/mt.css">
+</head>
+<body>
+<div id="app">
+  <!-- phone: one column; wide screens: this column on the left, the chart on the right -->
+    <header id="top">
+      <button class="icon" id="menuBtn" aria-label="Меню"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <a class="home-btn" id="homeBtn" href="/" title="Вернуться в W1ssLock"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg><span>W1ssLock</span></a>
+      <div class="title"><div id="scrTitle">Торговля</div><div id="scrSub" class="sub"></div></div>
+      <div class="top-actions" id="topActions"></div>
+    </header>
+    <div id="demoBar">ДЕМО · виртуальные деньги · реальные ордера не отправляются</div>
+
+    <!-- QUOTES -->
+    <section class="scr" id="s-quotes">
+      <div class="q-head"><span>Символ</span><span>Bid</span><span>Ask</span></div>
+      <div id="quoteList"></div>
+      <div class="foot-note" id="quoteNote"></div>
+    </section>
+
+    <!-- TRADE -->
+    <section class="scr" id="s-trade">
+      <div id="accBox" class="acc"></div>
+      <div class="sect-h"><span>Позиции</span><span id="posSortLabel" class="muted"></span></div>
+      <div id="posList"></div>
+      <div class="sect-h" id="ordHead" hidden><span>Отложенные ордера</span></div>
+      <div id="ordList"></div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="scr" id="s-history">
+      <div class="filters">
+        <select id="hPeriod">
+          <option value="1">Сегодня</option><option value="7" selected>Неделя</option><option value="30">Месяц</option>
+          <option value="90">3 месяца</option><option value="all">Всё время</option><option value="custom">Свой период</option>
+        </select>
+        <select id="hSymbol"><option value="">Все символы</option></select>
+        <select id="hSide"><option value="">Buy и Sell</option><option value="buy">Только Buy</option><option value="sell">Только Sell</option></select>
+        <div id="hCustom" class="row2" hidden><input type="date" id="hFrom"><input type="date" id="hTo"></div>
+      </div>
+      <div id="hSummary" class="acc"></div>
+      <div id="hList"></div>
+    </section>
+
+    <!-- MESSAGES -->
+    <section class="scr" id="s-messages">
+      <div id="msgList"></div>
+    </section>
+
+    <!-- JOURNAL (from the side menu) -->
+    <section class="scr" id="s-journal">
+      <pre id="journal"></pre>
+    </section>
+
+    <nav id="bottom">
+      <button data-s="quotes"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 4l-3 3M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/></svg><span>Котировки</span></button>
+      <button data-s="chart" class="only-mobile"><svg viewBox="0 0 24 24"><path d="M6 3v4M6 17v4M18 3v6M18 15v6"/><rect x="4" y="7" width="4" height="10" rx="1"/><rect x="16" y="9" width="4" height="6" rx="1"/></svg><span>Графики</span></button>
+      <button data-s="trade"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><span id="navTradeLabel">Торговля</span></button>
+      <button data-s="history"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg><span>История</span></button>
+      <button data-s="messages"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg><span>Сообщения</span><i id="msgBadge" hidden></i></button>
+    </nav>
+
+  <!-- CHART (own screen on phones, always visible on wide screens) -->
+  <section class="scr" id="s-chart">
+    <div class="ch-top">
+      <button id="chSymbol" class="sym-btn">BTCUSD</button>
+      <div class="tfs" id="tfs"></div>
+    </div>
+    <div class="oneclick">
+      <button class="oc sell" id="ocSell"><span>SELL</span><b id="ocBid">—</b></button>
+      <div class="oc-vol">
+        <button id="ocMinus" aria-label="Меньше">−</button>
+        <input id="ocVol" value="0.01" inputmode="decimal" aria-label="Объём, лоты">
+        <button id="ocPlus" aria-label="Больше">+</button>
+      </div>
+      <button class="oc buy" id="ocBuy"><span>BUY</span><b id="ocAsk">—</b></button>
+    </div>
+    <div id="chartWrap"><canvas id="chart"></canvas><div id="chartMsg"></div></div>
+    <div class="ch-foot"><span id="chSource"></span><button id="chOrder" class="link">Новый ордер с SL/TP и отложенные ордера</button></div>
+  </section>
+</div>
+
+<!-- side menu -->
+<div id="drawerBg" hidden></div>
+<aside id="drawer" hidden>
+  <div class="acct">
+    <div class="acct-name">W1ssLock Demo</div>
+    <div class="muted small" id="drAcct"></div>
+    <div class="demo-tag">ДЕМО-СЧЁТ</div>
+  </div>
+  <button data-go="trade">Торговля</button>
+  <a href="/#tab=news">Новости</a>
+  <button data-go="messages">Почтовый ящик</button>
+  <button data-go="journal">Журнал</button>
+  <a href="/#tab=settings">Настройки</a>
+  <a href="/#tab=terminal">Экономический календарь</a>
+  <button data-info="community">Сообщество трейдеров</button>
+  <a href="/#tab=learning">Алгоритмическая торговля</a>
+  <button data-info="guide">Руководство</button>
+  <button data-info="about">О программе</button>
+  <button data-info="reset" class="danger">Сбросить демо-счёт</button>
+  <button id="logoutBtn" hidden>Выйти</button>
+  <div class="lang"><button data-lang="ru">RU</button><button data-lang="en">EN</button></div>
+  <a href="/" class="muted small">← Вернуться в W1ssLock</a>
+</aside>
+
+<!-- bottom sheets -->
+<div id="sheetBg" hidden></div>
+<div id="sheet" hidden></div>
+<div id="toast" hidden></div>
+
+<script src="/i18n.js"></script>
+<script src="/mtchart.js"></script>
+<script src="/mt.js"></script>
+</body>
+</html>

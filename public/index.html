@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W1ssLock</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">W1ss<span>Lock</span></div>
+  <nav id="tabs">
+    <button data-tab="finance">Финансы</button>
+    <button data-tab="overview" class="active">Обзор</button>
+    <button data-tab="stats">Статистика</button>
+    <button data-tab="books">Учёт</button>
+    <button data-tab="strategies">Стратегии</button>
+    <button data-tab="terminal">Терминал</button>
+    <a class="nav-link" href="/trade" title="Демо-торговля: котировки, графики, ордера">Торговля ↗</a>
+    <button data-tab="market">Рынок</button>
+    <button data-tab="news">Новости и проверка</button>
+    <button data-tab="trades">Сделки</button>
+    <button data-tab="learning">Обучение</button>
+    <button data-tab="portfolio">Мой портфель</button>
+    <button data-tab="settings">Настройки</button>
+  </nav>
+  <div class="live" id="live"><span class="pulse"></span><span id="liveText">…</span></div>
+  <button class="search-btn" id="searchBtn" title="Поиск и команды (⌘K)"><span aria-hidden="true">⌕</span> <span class="sb-t">Поиск</span> <kbd>⌘K</kbd></button>
+  <div class="lang" role="group" aria-label="Язык интерфейса"><button data-lang="ru">RU</button><button data-lang="en">EN</button></div>
+</header>
+
+<div class="banner">Виртуальные деньги. Приложение не совершает реальных сделок и не является инвестиционной рекомендацией.</div>
+<div id="setup" class="setup" hidden></div>
+
+<main>
+  <!-- FINANCE -->
+  <section id="tab-finance" class="tab">
+    <div class="subnav" id="finNav">
+      <button data-sub="summary" class="active">Сводка</button>
+      <button data-sub="tx">Операции</button>
+      <button data-sub="subs">Подписки</button>
+      <button data-sub="budgets">Бюджеты</button>
+      <button data-sub="import">Импорт выписки</button>
+      <button data-sub="ask">Спросить ассистента</button>
+      <span class="spacer"></span>
+      <select id="finMonth" aria-label="Месяц"></select>
+    </div>
+    <div id="finSetup" class="note" hidden></div>
+
+    <div class="sub active" id="sub-summary">
+      <div class="kpis" id="finKpis"></div>
+      <div class="grid2">
+        <div class="card"><div class="card-h"><h2>Расходы по категориям</h2><span class="muted small" id="finCatNote"></span></div><div id="finCats"></div></div>
+        <div class="card"><div class="card-h"><h2>Счета</h2></div><div id="finAccounts"></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><div class="card-h"><h2>Доходы и расходы по месяцам</h2></div><div id="finMonths" class="chart"></div></div>
+        <div class="card"><div class="card-h"><h2>Где больше всего тратите</h2></div><div id="finMerchants"></div></div>
+      </div>
+    </div>
+
+    <div class="sub" id="sub-tx">
+      <div class="card">
+        <div class="card-h">
+          <h2>Операции</h2>
+          <div class="filters">
+            <select id="txCat"><option value="">Все категории</option></select>
+            <select id="txAcc"><option value="">Все счета</option></select>
+            <input id="txSearch" type="search" placeholder="Поиск…">
+          </div>
+        </div>
+        <div class="muted small" id="txMeta"></div>
+        <div id="txTable" class="table-wrap"></div>
+      </div>
+    </div>
+
+    <div class="sub" id="sub-subs">
+      <div class="card">
+        <div class="card-h"><h2>Регулярные платежи и подписки</h2><span class="muted small" id="subsTotal"></span></div>
+        <p class="muted small">Найдены автоматически: один и тот же получатель каждый месяц с похожей суммой. Если цена выросла — это видно в колонке «Изменение».</p>
+        <div id="subsTable" class="table-wrap"></div>
+      </div>
+    </div>
+
+    <div class="sub" id="sub-budgets">
+      <div class="card">
+        <div class="card-h"><h2>Бюджеты на месяц</h2></div>
+        <p class="muted small">Укажите лимит для категории. Полоса станет жёлтой после 80% и красной после 100%.</p>
+        <div id="budgetList"></div>
+        <form id="budgetForm" class="form-row" style="margin-top:14px">
+          <label>Категория<select name="category" id="budgetCat"></select></label>
+          <label>Лимит в месяц, ₴<input name="limit" type="number" min="0" step="100" required></label>
+          <button class="btn primary" type="submit">Сохранить</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="sub" id="sub-import">
+      <div class="card">
+        <div class="card-h"><h2>Импорт выписки (Sense Bank и другие банки)</h2></div>
+        <p class="small">В приложении или интернет-банке Sense Bank сформируйте выписку по карте за нужный период в формате
+          <b>Excel (XLSX)</b> или <b>CSV</b> и загрузите сюда. Повторный импорт того же периода не создаст дубликатов.
+          PDF не поддерживается.</p>
+        <div class="form-row">
+          <label>Банк<input id="impBank" value="Sense Bank"></label>
+          <label>Название счёта<input id="impAccount" placeholder="Sense карта ₴"></label>
+          <label>Валюта счёта<select id="impCurrency"><option>UAH</option><option>USD</option><option>EUR</option></select></label>
+          <label class="grow">Файл выписки<input type="file" id="impFile" accept=".csv,.xlsx,.txt"></label>
+        </div>
+        <div class="err" id="impErr"></div>
+        <div id="impMap" hidden>
+          <h3 class="h3">Какие колонки что означают?</h3>
+          <div class="form-row" id="impSelects"></div>
+          <label class="check" style="margin-top:8px"><input type="checkbox" id="impPositive"> Расходы в файле записаны положительными числами</label>
+          <div id="impPreview" class="table-wrap" style="margin-top:10px"></div>
+          <div class="actions"><button class="btn primary" id="impGo">Импортировать</button><span id="impResult" class="muted"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub" id="sub-ask">
+      <div class="card">
+        <div class="card-h"><h2>Спросить ассистента</h2></div>
+        <p class="muted small">Например: «Сколько я потратил на еду в ноябре?», «Какие подписки можно отменить?»,
+          «Почему в этом месяце расходы выше обычного?». Ассистент видит ваши суммы, категории и описания операций (без номеров карт).</p>
+        <form id="askForm" class="form-row">
+          <label class="grow">Вопрос<input name="question" id="askInput" placeholder="Сколько я трачу на кафе в среднем?" required></label>
+          <button class="btn primary" type="submit">Спросить</button>
+        </form>
+        <div id="askAnswer" class="answer" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OVERVIEW -->
+  <section id="tab-overview" class="tab active">
+    <div class="kpis" id="kpis"></div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-h"><h2>Виртуальный счёт и S&amp;P 500</h2><span class="muted" id="chartNote"></span></div>
+        <div id="chart" class="chart"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Цель месяца</h2></div>
+        <div id="goal"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Риск сейчас</h2><span class="muted small">лимиты защищают счёт от серии убытков</span></div>
+      <div id="riskPanel"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Открытые позиции</h2><span class="muted" id="posCount"></span></div>
+      <div id="positions"></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-h"><h2>Последние сделки</h2></div>
+        <div id="recent"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Журнал работы</h2></div>
+        <pre id="log" class="log"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section id="tab-stats" class="tab">
+    <div class="card st-main">
+      <div class="seg" id="stRange">
+        <button data-r="D">День</button><button data-r="W" class="active">Неделя</button><button data-r="M">Месяц</button><button data-r="Y">Год</button>
+      </div>
+      <div class="st-head">
+        <div>
+          <div class="st-label" id="stLabel">Прибыль</div>
+          <div class="st-big" id="stTotal">—</div>
+          <div class="st-sub" id="stPeriod"></div>
+        </div>
+        <div class="st-nav"><button class="btn" id="stPrev" aria-label="Назад">‹</button><button class="btn" id="stNext" aria-label="Вперёд">›</button></div>
+      </div>
+      <div class="st-mini" id="stMini"></div>
+      <div id="stChart" class="st-chart"></div>
+      <div class="st-sel muted small" id="stSel">Нажмите на столбик, чтобы увидеть подробности.</div>
+    </div>
+    <div class="kpis" id="stCards"></div>
+    <div class="grid2 even">
+      <div class="card"><div class="card-h"><h2>Рекорды и серии</h2></div><div id="stRecords"></div></div>
+      <div class="card"><div class="card-h"><h2>Итоги по месяцам</h2></div><div id="stMonths"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Профессиональные показатели</h2>
+        <span><a class="btn" href="/api/export/trades.csv">Сделки в CSV</a> <a class="btn" href="/api/export/news.csv">Новости в CSV</a></span></div>
+      <div class="kpis small-kpis" id="proKpis"></div>
+    </div>
+    <div class="grid2 even">
+      <div class="card"><div class="card-h"><h2>По часу открытия</h2></div><div id="proHour"></div></div>
+      <div class="card"><div class="card-h"><h2>По дню недели</h2></div><div id="proDay"></div></div>
+      <div class="card"><div class="card-h"><h2>По инструменту</h2></div><div id="proTicker"></div></div>
+      <div class="card"><div class="card-h"><h2>По источнику новости</h2></div><div id="proSource"></div></div>
+    </div>
+  </section>
+
+  <!-- TERMINAL -->
+  <section id="tab-terminal" class="tab">
+    <div class="kpis" id="tmHead"></div>
+    <div class="card">
+      <div class="card-h"><h2>Биржи мира</h2><span class="muted small">местное время бирж</span></div>
+      <div class="sessions" id="tmSessions"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Обзор рынка</h2><span class="muted small">изменение за день · нажмите на плитку, чтобы открыть график</span></div>
+      <div id="tmOverview"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Лидеры дня</h2></div>
+      <div id="tmMovers"></div>
+    </div>
+    <div class="grid2 even">
+      <div class="card">
+        <div class="card-h"><h2>Экономический календарь</h2>
+          <div class="seg seg3" id="tmEconSeg"><button data-f="high">Важные</button><button data-f="usdeur">США и Европа</button><button data-f="all">Все</button></div></div>
+        <div class="muted small" style="margin-bottom:8px">За 15 минут до и после важных публикаций приложение не открывает новых сделок.</div>
+        <div id="tmEcon" class="scroll-box"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Отчёты компаний</h2><span class="muted small">ваши акции и отслеживаемые · 7 дней</span></div>
+        <div class="muted small" style="margin-bottom:8px">В день отчёта приложение не торгует компанией по другим новостям.</div>
+        <div id="tmEarn" class="scroll-box"></div>
+      </div>
+    </div>
+    <div class="grid2 even">
+      <div class="card">
+        <div class="card-h"><h2>Мои оповещения</h2></div>
+        <form id="tmAlertForm" class="form-row alert-form">
+          <label>Тип<select name="type" id="tmAlertType"><option value="price">Цена</option><option value="keyword">Слово в новостях</option></select></label>
+          <label class="al-price">Тикер<input name="ticker" placeholder="AAPL"></label>
+          <label class="al-price">Условие<select name="op"><option value="above">выше</option><option value="below">ниже</option></select></label>
+          <label class="al-price">Цена, $<input name="value" inputmode="decimal" placeholder="250"></label>
+          <label class="al-word" hidden>Слова<input name="words" placeholder="ФРС ставка"></label>
+          <label>Заметка<input name="note" placeholder="необязательно"></label>
+          <button class="btn primary" type="submit">Добавить</button>
+        </form>
+        <div class="muted small" id="tmAlertMsg"></div>
+        <div id="tmAlerts"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Калькулятор размера позиции</h2><span class="muted small">сколько купить, чтобы потерять не больше заданного %</span></div>
+        <form id="pcForm" class="form-row" onsubmit="return false">
+          <label>Капитал, €<input id="pc_cap" inputmode="decimal" value="10000"></label>
+          <label>Риск на сделку, %<input id="pc_risk" inputmode="decimal" value="1"></label>
+          <label>Вход<input id="pc_entry" inputmode="decimal" placeholder="100"></label>
+          <label>Стоп<input id="pc_stop" inputmode="decimal" placeholder="98"></label>
+          <label>Цель<input id="pc_target" inputmode="decimal" placeholder="104"></label>
+        </form>
+        <div id="pcOut"><div class="muted small">Заполните капитал, риск, вход и стоп.</div></div>
+      </div>
+    </div>
+  </section>
+
+<!-- ACCOUNTING -->
+<section id="tab-books" class="tab">
+  <div class="card">
+    <div class="card-h"><h2>Учёт прибылей и убытков</h2>
+      <span class="form-row">
+        <span class="seg seg3" id="bkAcc"><button data-acc="auto" class="active">Автотрейдер (EUR)</button><button data-acc="demo">Демо-терминал (USD)</button></span>
+        <a class="btn" id="bkCsv" href="/api/export/ledger-auto.csv">Журнал в CSV</a>
+      </span></div>
+    <p class="small muted" style="margin:0">Виртуальные деньги. Учёт строится из записей о сделках, поэтому всегда совпадает с историей сделок.</p>
+  </div>
+  <div class="kpis" id="bkBalance"></div>
+  <div class="card">
+    <div class="card-h"><h2>Отчёт о прибылях и убытках</h2>
+      <span class="seg" id="bkPeriod"><button data-p="day">День</button><button data-p="week">Неделя</button><button data-p="month" class="active">Месяц</button><button data-p="year">Год</button></span></div>
+    <div id="bkStatement" class="table-wrap"></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="card-h"><h2>Журнал операций</h2><span class="muted small" id="bkJournalNote"></span></div><div id="bkJournal" class="table-wrap scroll-box" style="max-height:620px"></div></div>
+    <div class="card"><div class="card-h"><h2>По инструментам</h2></div><div id="bkByInstr" class="table-wrap"></div></div>
+  </div>
+</section>
+
+<!-- STRATEGIES -->
+<section id="tab-strategies" class="tab">
+  <div class="card">
+    <div class="card-h"><h2>Лаборатория стратегий</h2><span class="muted small" id="stgStart"></span></div>
+    <p class="small" style="margin:0">Не только трейдинг: каждая стратегия получила одинаковые виртуальные <b>10 000 €</b> в один день и дальше живёт на
+      <b>настоящих</b> ценах и ставках — индексы, облигации, золото, кэш в евро, казначейские векселя США, ОВДП Украины, крипта.
+      Всё пересчитывается в евро по курсу НБУ, поэтому видно и валютный риск. Учтены расходы на покупку и ежемесячную ребалансировку.
+      Не учтены дивиденды (бесплатный источник их не даёт — фонды акций немного занижены) и налоги. Это сравнение, а не инвестиционная рекомендация.</p>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Результат с начала сравнения</h2><span class="muted small">% к 10 000 €</span></div>
+    <div id="stgChart" class="chart" style="height:280px"></div>
+    <div id="stgLegend" class="stg-legend"></div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Сравнение</h2></div>
+    <div id="stgTable" class="table-wrap"></div>
+  </div>
+  <div class="grid2 even">
+    <div class="card"><div class="card-h"><h2>Ставки, на которых считается доход</h2></div><div id="stgRates" class="table-wrap"></div></div>
+    <div class="card"><div class="card-h"><h2>P2P-кредитование и другие вложения</h2></div><div id="stgP2p"></div></div>
+  </div>
+  <div id="stgCards" class="grid3"></div>
+</section>
+
+<!-- MARKET -->
+  <section id="tab-market" class="tab">
+    <div class="market">
+      <div class="card mk-list">
+        <form id="mkAdd" class="form-row" style="margin-bottom:8px">
+          <label class="grow" style="margin:0">Найти тикер<input id="mkInput" list="mkUniverse" placeholder="AAPL, SPY…" autocomplete="off"></label>
+          <button class="btn" type="submit">Открыть</button>
+        </form>
+        <datalist id="mkUniverse"></datalist>
+        <div id="mkGroups"></div>
+      </div>
+      <div class="mk-detail">
+        <div class="card" id="mkHead"><div class="empty">Выберите инструмент слева.</div></div>
+        <div class="card mk-chart-card">
+          <div class="card-h"><h2>График TradingView</h2><span class="muted small">данные и график — TradingView</span></div>
+          <div id="mkChart" class="mk-chart"></div>
+        </div>
+        <div class="grid2">
+          <div class="card"><div class="card-h"><h2>Что видит приложение</h2></div><div id="mkApp"></div></div>
+          <div class="card"><div class="card-h"><h2>Мнения аналитиков</h2><span class="muted small">Finnhub</span></div><div id="mkRecs"></div></div>
+        </div>
+        <div class="card"><div class="card-h"><h2>Новости компании за неделю</h2><span class="muted small">только Reuters, Bloomberg, CNBC, WSJ, FT, AP</span></div><div id="mkNews"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NEWS -->
+  <section id="tab-news" class="tab">
+    <div class="subnav" id="newsNav">
+      <button data-nsub="feed" class="active">Лента</button>
+      <button data-nsub="check">Проверка и сигналы</button>
+      <span class="spacer"></span>
+      <div class="seg mini-seg" id="feedLang" role="group" aria-label="Язык новостей">
+        <button data-fl="tr" class="active">Перевод</button><button data-fl="orig">Оригинал</button>
+      </div>
+      <input id="feedSearch" type="search" placeholder="Поиск…">
+    </div>
+
+    <div id="nsub-feed" class="nsub">
+      <div class="seg imp-seg" id="feedImp">
+        <button data-imp="all" class="active">Все</button>
+        <button data-imp="high">Важные</button>
+        <button data-imp="mid">Средние</button>
+        <button data-imp="low">Остальные</button>
+      </div>
+      <div class="chips" id="feedTopics"></div>
+      <div class="muted small" id="feedMeta"></div>
+      <div class="feed" id="feed"></div>
+      <button class="btn" id="feedMore" hidden>Показать ещё</button>
+    </div>
+
+    <div id="nsub-check" class="nsub" hidden>
+    <div class="card">
+      <div class="card-h">
+        <h2>События и проверка достоверности</h2>
+        <div class="filters">
+          <select id="newsFilter">
+            <option value="tradable">Только подтверждённые</option>
+            <option value="signals">С торговым сигналом</option>
+            <option value="all">Все события</option>
+            <option value="rejected">Отклонённые</option>
+          </select>
+          <input id="newsSearch" type="search" placeholder="Поиск…">
+        </div>
+      </div>
+      <p class="muted small">Событие считается правдой, только если его опубликовал официальный источник
+        (ФРС, ЕЦБ, SEC, Банк Англии, EIA) или минимум два независимых издания. Мнения, слухи, прогнозы и
+        материалы с низкой достоверностью не торгуются.</p>
+      <div id="newsMeta" class="muted small"></div>
+      <div id="stories"></div>
+    </div>
+    </div>
+  </section>
+
+  <!-- QUICK SEARCH -->
+  <div class="pal-bg" id="palette" hidden>
+    <div class="pal" role="dialog" aria-modal="true" aria-label="Поиск и команды">
+      <input id="palInput" type="text" autocomplete="off" spellcheck="false" placeholder="Поиск по новостям, операциям, тикерам… или / для команд">
+      <div class="pal-list" id="palList"></div>
+      <div class="pal-foot muted small">↑↓ выбрать · Enter открыть · Esc закрыть · / команды · $AAPL тикер</div>
+    </div>
+  </div>
+
+  <!-- READER -->
+  <div class="reader-bg" id="reader" hidden>
+    <article class="reader" role="dialog" aria-modal="true" aria-label="Статья">
+      <div class="reader-top">
+        <div class="muted small" id="rdMeta"></div>
+        <button class="icon rd-close" id="rdClose" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="rdBody"></div>
+    </article>
+  </div>
+
+  <!-- TRADES -->
+  <section id="tab-trades" class="tab">
+    <div class="card">
+      <div class="card-h"><h2>Все виртуальные сделки</h2><span class="muted" id="tradeCount"></span></div>
+      <div id="tradesTable" class="table-wrap"></div>
+    </div>
+  </section>
+
+  <!-- LEARNING -->
+<section id="tab-learning" class="tab">
+    <div class="subnav" id="labNav">
+      <button data-lab="sum" class="active">Итоги</button>
+      <button data-lab="exp">Эксперименты</button>
+      <button data-lab="lib">Библиотека</button>
+      <button data-lab="log">Журнал обучения</button>
+      <button data-lab="how">Как это работает</button>
+    </div>
+    <div class="lab-part" id="lab-sum">    <div class="card">
+      <div class="card-h"><h2>Что говорят исследования — и что измерило приложение</h2><span class="muted small" id="lrMode"></span></div>
+      <div id="questions"></div>
+    </div>
+    <div class="kpis" id="shadowKpis"></div>
+    <div class="grid2 even">
+      <div class="card"><div class="card-h"><h2>Теневые тесты: результат по времени</h2><span class="muted small">средний результат после комиссий</span></div><div id="shadowGrid"></div></div>
+      <div class="card"><div class="card-h"><h2>Выученное время удержания</h2></div><div id="shadowHold"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Последние прочитанные исследования</h2><span><span class="muted small" id="researchMeta"></span> <button class="btn" type="button" data-labgo="lib">Вся библиотека</button></span></div>
+      <div id="research"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Теневые тесты по правилам</h2></div>
+      <div id="shadowRules" class="table-wrap"></div>
+    </div>
+    <div class="grid3">
+      <div class="card"><div class="card-h"><h2>По типу события</h2></div><div id="byEvent"></div></div>
+      <div class="card"><div class="card-h"><h2>По проверке новости</h2></div><div id="byVerification"></div></div>
+      <div class="card"><div class="card-h"><h2>По причине выхода</h2></div><div id="byExit"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Правила</h2></div>
+      <div id="rules" class="table-wrap"></div>
+    </div>
+      </div>
+    <div class="lab-part" id="lab-exp" hidden>
+      <div class="card">
+        <div class="card-h"><h2>Какая стратегия выхода работает</h2>
+          <span class="form-row"><select id="expEvent"><option value="">Все события</option></select></span></div>
+        <p class="small muted" style="margin-top:0">Каждая новость с сигналом проверяется на настоящих ценах. Здесь те же новости «проиграны» 48 способами:
+          держать 5, 15, 30 или 60 минут, с тейк-профитом 0,5 / 1 / 1,5% или без, со стоп-лоссом 0,5 / 1% или без. Результат — после комиссий.
+          <b>Доказано</b> — только если весь 95% доверительный интервал выше нуля и тестов не меньше <span id="expProvenN">30</span>.
+          Такую стратегию трейдер начинает использовать для этого типа событий сам.</p>
+        <div class="kpis small-kpis" id="expKpis"></div>
+        <div id="expTable" class="table-wrap"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Что влияет на результат</h2>
+          <span class="form-row"><select id="expHorizon"><option value="5">через 5 мин</option><option value="15" selected>через 15 мин</option><option value="30">через 30 мин</option><option value="60">через 60 мин</option></select></span></div>
+        <div class="grid3" id="expSlices"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Доказанные стратегии в торговле</h2></div>
+        <div id="expProven"></div>
+      </div>
+    </div>
+    <div class="lab-part" id="lab-lib" hidden>
+      <div class="kpis small-kpis" id="libKpis"></div>
+      <div class="card">
+        <div class="card-h"><h2>Основы, заложенные в правила</h2><span class="muted small">исследования, по которым устроена торговля</span></div>
+        <div id="libFound"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Все прочитанные статьи</h2></div>
+        <div class="form-row" style="margin-bottom:10px">
+          <input id="libQ" class="grow" placeholder="Поиск по названию и выводу">
+          <select id="libSource"><option value="">Все источники</option></select>
+          <select id="libQuestion"><option value="">Все темы</option></select>
+          <select id="libEvidence"><option value="">Любые данные</option><option value="strong">сильные данные</option><option value="medium">одно исследование</option><option value="weak">мало данных</option><option value="opinion">мнение</option></select>
+          <select id="libRead"><option value="relevant">Разобранные, про торговлю</option><option value="">Все</option><option value="waiting">Ждут разбора</option></select>
+        </div>
+        <div class="muted small" id="libCount"></div>
+        <div id="libList"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Источники</h2><span class="muted small">новые статьи проверяются каждый час</span></div>
+        <div id="libSources" class="table-wrap"></div>
+      </div>
+    </div>
+    <div class="lab-part" id="lab-log" hidden>
+      <div class="card">
+        <div class="card-h"><h2>Журнал обучения</h2><span class="muted small">что приложение узнало и что из-за этого изменило</span></div>
+        <div id="learnLog"></div>
+      </div>
+    </div>
+    <div class="lab-part" id="lab-how" hidden>
+    <div class="card">
+      <div class="card-h"><h2>Как приложение учится</h2></div>
+      <p class="small">Каждая сделка привязана к «правилу»: тип события + инструмент + направление
+        (например, <i>вооружённый конфликт → ITA → рост</i>). После каждой сделки приложение обновляет
+        статистику правила. Первые 5 сделок правило торгуется обычным размером. Если оно в минусе, размер
+        уменьшается вдвое, а после 15 убыточных в среднем сделок правило отключается (иногда делается
+        маленькая пробная сделка — вдруг ситуация изменилась). Прибыльные правила получают до 2× размера.
+        Эта статистика также передаётся Claude при анализе каждой новости.</p>
+      <p class="small"><b>Теневые тесты.</b> Кроме настоящих виртуальных сделок, приложение проверяет <b>каждый</b> сигнал из новостей
+        без денег: запоминает цену в момент новости и смотрит, что было через 5, 15 и 60 минут (за вычетом комиссий).
+        Так данных для обучения в разы больше. Правило, которое в теневых тестах в минусе, отключается ещё до сделок,
+        а для каждого типа событий выбирается время удержания, которое на практике работало лучше.</p>
+      <p class="small"><b>Исследования.</b> Приложение постоянно читает бесплатные исследования о торговле (Alpha Architect,
+        Quantpedia, CXO Advisory, ФРС, ЕЦБ, BIS и другие), а локальный ИИ кратко пересказывает вывод каждой статьи.
+        Выводы статей не превращаются в правила автоматически — статьи противоречат друг другу, а маленькая модель может
+        ошибиться. Вместо этого каждый вопрос проверяется теневыми тестами на настоящих ценах, и торговля меняется только по ним.</p>
+    </div>
+    </div>
+  </section>
+
+  <!-- PORTFOLIO -->
+  <section id="tab-portfolio" class="tab">
+    <div class="card">
+      <div class="card-h"><h2>Мои реальные инвестиции</h2><span class="muted small">Только просмотр — приложение не подключается к брокеру</span></div>
+      <div id="pfTotals" class="kpis small-kpis"></div>
+      <div id="pfTable" class="table-wrap"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Добавить позицию</h2></div>
+      <form id="pfForm" class="form-row">
+        <label>Тикер (США)<input name="ticker" placeholder="AAPL" required></label>
+        <label>Количество<input name="qty" type="number" step="any" min="0" required></label>
+        <label>Цена покупки, $<input name="buy_price" type="number" step="any" min="0" required></label>
+        <label>Дата покупки<input name="buy_date" type="date"></label>
+        <label class="grow">Заметка<input name="note" placeholder="необязательно"></label>
+        <button class="btn primary" type="submit">Добавить</button>
+      </form>
+      <div class="err" id="pfErr"></div>
+    </div>
+  <div class="card">
+    <div class="card-h"><h2>Другие вложения: P2P, депозиты, облигации</h2><span class="muted small">оценка по вашей ставке — не гарантия</span></div>
+    <div id="maTotals" class="kpis small-kpis"></div>
+    <div id="maTable" class="table-wrap"></div>
+    <form id="maForm" class="form-row" style="margin-top:12px">
+      <label>Тип<select name="type"><option value="p2p">P2P-кредитование</option><option value="deposit">Депозит</option><option value="bond">ОВДП / облигации</option><option value="other">Другое</option></select></label>
+      <label>Платформа / банк<input name="name" placeholder="Mintos, monobank…" required></label>
+      <label>Валюта<select name="currency"><option>EUR</option><option>USD</option><option>UAH</option></select></label>
+      <label>Сумма<input name="amount" type="number" step="any" min="0" required></label>
+      <label>Ставка, % годовых<input name="rate_pct" type="number" step="any" min="0" max="100" required></label>
+      <label>Начало<input name="start_date" type="date"></label>
+      <label>Окончание<input name="end_date" type="date"></label>
+      <label class="grow">Заметка<input name="note" placeholder="необязательно"></label>
+      <button class="btn primary" type="submit">Добавить</button>
+    </form>
+    <div class="err" id="maErr"></div>
+  </div>
+</section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="tab">
+    <form id="settingsForm">
+      <div class="grid2">
+        <div class="card">
+          <div class="card-h"><h2>Подключения</h2></div>
+          <label>Ключ Finnhub (цены акций в реальном времени)
+            <input name="finnhub_key" autocomplete="off" placeholder="бесплатно на finnhub.io/register"></label>
+          <label>Ключ Twelve Data (золото, серебро и валюты в терминале /trade — необязательно)
+            <input name="twelvedata_key" autocomplete="off" placeholder="бесплатно на twelvedata.com — 800 запросов в день"></label>
+          <label>Чем анализировать новости и операции
+            <select name="ai_engine">
+              <option value="local">Локальная модель на этом Mac — бесплатно</option>
+              <option value="claude">Claude API — платно, лучшее качество</option>
+              <option value="rules">Только простые правила — без ИИ</option>
+            </select></label>
+          <label>Локальная модель (Ollama)<input name="local_model" autocomplete="off"></label>
+          <label>Пауза ИИ при заряде батареи ниже, %<input name="ai_min_battery" type="number" min="0" max="100"></label>
+          <label>Ключ Claude API (анализ новостей)
+            <input name="anthropic_key" autocomplete="off" placeholder="sk-ant-… на console.anthropic.com"></label>
+          <label>Модель Claude
+            <select name="claude_model">
+              <option value="claude-opus-5-5">Claude Opus 5.5 — лучший анализ</option>
+              <option value="claude-sonnet-5-5">Claude Sonnet 5.5 — дешевле</option>
+              <option value="claude-haiku-5-5">Claude Haiku 5.5 — самый дешёвый</option>
+            </select></label>
+          <label>Лимит вызовов Claude в час<input name="max_claude_calls_per_hour" type="number" min="1"></label>
+          <label>Токен monobank (только чтение выписок)
+            <input name="monobank_token" autocomplete="off" placeholder="получить на api.monobank.ua"></label>
+          <label>Ссылка на ваш брокер (необязательно, {ticker} заменится на тикер)
+            <input name="broker_url_template" autocomplete="off" placeholder="https://…/{ticker}"></label>
+          <label>Загружать историю monobank за, месяцев<input name="finance_backfill_months" type="number" min="1" max="36"></label>
+          <label class="check"><input type="checkbox" name="demo_prices"> Демо-цены (для проверки без ключа Finnhub; результаты не настоящие)</label>
+          <label class="check"><input type="checkbox" name="learning_mode"> Учебный режим: до 40 сделок в день и 15 позиций; новые правила — пробным малым размером; новости из одного источника — только когда теневые тесты докажут, что они в плюсе после комиссий</label>
+          <p class="muted small">Ключи хранятся только на этом компьютере в файле data/config.json.</p>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Виртуальная торговля</h2></div>
+          <div class="form-grid">
+            <label>Стартовый капитал, €<input name="start_capital_eur" type="number"></label>
+            <label>Цель в месяц, €<input name="monthly_target_eur" type="number"></label>
+            <label>Желаемая цель, €<input name="monthly_stretch_eur" type="number"></label>
+            <label>Размер сделки, €<input name="position_size_eur" type="number"></label>
+            <label>Макс. открытых позиций<input name="max_open_positions" type="number"></label>
+            <label>Держать, минут<input name="hold_minutes" type="number"></label>
+            <label>Тейк-профит, %<input name="take_profit_pct" type="number" step="0.1"></label>
+            <label>Стоп-лосс, %<input name="stop_loss_pct" type="number" step="0.1"></label>
+            <label>Комиссия+спред за сторону, %<input name="fee_pct_per_side" type="number" step="0.01"></label>
+            <label>Мин. уверенность сигнала (0–1)<input name="min_confidence" type="number" step="0.05"></label>
+            <label>Макс. возраст новости, мин<input name="max_signal_age_min" type="number"></label>
+            <label>Окно подтверждения, мин<input name="corroboration_window_min" type="number"></label>
+            <label>Нужно независимых изданий<input name="min_independent_sources" type="number" min="2"></label>
+            <label>Не входить, если цена уже ушла на, %<input name="max_premove_pct" type="number" step="0.1" min="0"></label>
+            <label>Дневной лимит убытка, €<input name="daily_loss_limit_eur" type="number" min="0"></label>
+            <label>Макс. сделок в день<input name="max_trades_per_day" type="number" min="1"></label>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-h"><h2>Уведомления на телефон</h2><span class="muted small" id="ntChannels"></span></div>
+        <div class="grid3">
+          <div>
+            <h3 class="h3" style="margin-top:0">Telegram <span class="muted small">(рекомендуется)</span></h3>
+            <p class="muted small">1) В Telegram откройте @BotFather → /newbot → скопируйте токен сюда и нажмите «Сохранить».
+              2) Напишите вашему новому боту /start. 3) Нажмите «Найти мой чат».</p>
+            <label>Токен бота<input name="notify_telegram_token" autocomplete="off" placeholder="123456:ABC…"></label>
+            <label>ID чата<input name="notify_telegram_chat" autocomplete="off"></label>
+            <div class="form-row"><button class="btn" type="button" id="ntFindChat">Найти мой чат</button>
+              <button class="btn" type="button" data-test="telegram">Проверить</button></div>
+          </div>
+          <div>
+            <h3 class="h3" style="margin-top:0">iMessage / «Сообщения»</h3>
+            <p class="muted small">Сообщение отправит приложение «Сообщения» на этом Mac (оно должно быть включено с вашим Apple ID).
+              При первой отправке macOS спросит разрешение — нажмите «Разрешить».</p>
+            <label>Ваш номер или e-mail Apple ID<input name="notify_imessage_to" autocomplete="off" placeholder="+380…"></label>
+            <button class="btn" type="button" data-test="imessage">Проверить</button>
+          </div>
+          <div>
+            <h3 class="h3" style="margin-top:0">WhatsApp <span class="muted small">(через CallMeBot)</span></h3>
+            <p class="muted small">Бесплатный сторонний сервис для сообщений на свой номер. Получите ключ на callmebot.com
+              (раздел WhatsApp). Сейчас у них может не быть свободных мест. Ваши сообщения проходят через их сервер.</p>
+            <label>Номер WhatsApp<input name="notify_whatsapp_phone" autocomplete="off" placeholder="+380…"></label>
+            <label>Ключ CallMeBot<input name="notify_whatsapp_key" autocomplete="off"></label>
+            <button class="btn" type="button" data-test="whatsapp">Проверить</button>
+          </div>
+        </div>
+        <div class="err" id="ntErr"></div>
+        <h3 class="h3">О чём сообщать</h3>
+        <p class="muted small">Важное приходит сразу. Остальное копится и приходит одним сообщением утром и вечером.
+          Если важное случилось в «не беспокоить», оно попадёт в ближайшую сводку.</p>
+        <div class="form-grid">
+          <label class="check"><input type="checkbox" name="notify_news"> Подтверждённые новости</label>
+          <label>Сразу: новости важностью от<select name="notify_news_min_importance">
+            <option value="3">3 — заметные</option><option value="4">4 — важные</option><option value="5">5 — только чрезвычайные</option></select></label>
+          <span></span>
+          <label>В сводку: новости важностью от<select name="notify_digest_min_importance">
+            <option value="2">2 — обычные</option><option value="3">3 — заметные</option><option value="4">4 — важные</option><option value="5">5 — только чрезвычайные</option></select></label>
+          <label class="check"><input type="checkbox" name="notify_trades"> Прибыль/убыток по закрытым сделкам</label>
+          <label>Сразу: сделки с прибылью или убытком от, €<input name="notify_trade_instant_eur" type="number" min="0"></label>
+          <span></span>
+          <label>Совсем не сообщать о сделках меньше, €<input name="notify_trade_min_eur" type="number" min="0"></label>
+          <label class="check"><input type="checkbox" name="notify_morning"> Утренняя сводка</label>
+          <label>Час утренней сводки<input name="notify_morning_hour" type="number" min="0" max="23"></label>
+          <label class="check"><input type="checkbox" name="notify_daily"> Вечерняя сводка с итогом дня</label>
+          <label>Час вечерней сводки<input name="notify_daily_hour" type="number" min="0" max="23"></label>
+          <label class="check"><input type="checkbox" name="notify_weekly"> Итоги недели (суббота) и месяца (1-е число)</label>
+          <label>Не больше уведомлений в час<input name="notify_max_per_hour" type="number" min="1"></label>
+          <label>Не беспокоить с (час, −1 — выкл.)<input name="notify_quiet_from" type="number" min="-1" max="23"></label>
+          <label>Не беспокоить до (час)<input name="notify_quiet_to" type="number" min="-1" max="23"></label>
+        </div>
+        <h3 class="h3">Последние уведомления</h3>
+        <div id="ntLog"></div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" type="submit">Сохранить</button>
+        <span id="saved" class="muted"></span>
+        <span class="spacer"></span>
+        <button class="btn danger" type="button" id="resetBtn">Сбросить виртуальный счёт</button>
+      </div>
+    </form>
+
+    <div class="card" id="accessCard" style="margin-top:16px">
+      <div class="card-h"><h2>Доступ с телефона</h2><span class="muted small" id="acState"></span></div>
+      <p class="muted small" style="margin-top:0">Открывать W1ssLock и демо-терминал с телефона в той же Wi-Fi-сети. Нужен пароль; соединение шифруется (HTTPS). На этом Mac пароль не спрашивается. Управлять доступом можно только на самом Mac.</p>
+      <div class="form-row">
+        <label class="grow">Новый пароль (не короче 8 символов)<input type="password" id="acPw" autocomplete="new-password"></label>
+        <label class="grow">Повторите пароль<input type="password" id="acPw2" autocomplete="new-password"></label>
+        <button class="btn" type="button" id="acSetPw">Сохранить пароль</button>
+      </div>
+      <div class="actions" style="margin-top:12px">
+        <button class="btn primary" type="button" id="acToggle">Включить доступ из домашней сети</button>
+        <button class="btn" type="button" id="acRevoke">Выйти на всех устройствах</button>
+        <span class="muted small" id="acMsg"></span>
+      </div>
+      <div id="acInfo" class="small" style="margin-top:12px"></div>
+    </div>
+  </section>
+</main>
+
+<script src="/i18n.js"></script>
+<script src="/app.js"></script>
+<script src="/finance.js"></script>
+<script src="/market.js"></script>
+<script src="/stats.js"></script>
+<script src="/news.js"></script>
+<script src="/search.js"></script>
+<script src="/terminal.js"></script>
+<script src="/access.js"></script>
+<script src="/books.js"></script>
+<script src="/lab.js"></script>
+<script src="/strategies.js"></script>
+</body>
+</html>

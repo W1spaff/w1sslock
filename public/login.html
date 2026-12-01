@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>W1ssLock — вход</title>
+<style>
+  :root{--bg:#0b0d12;--panel:#12151c;--line:#232834;--ink:#e6e9ef;--muted:#8a93a3;--accent:#3b82f6;--bad:#ef4444}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  main{max-width:380px;margin:0 auto;padding:18vh 16px 32px}
+  h1{font-size:22px;margin:0 0 4px}
+  p{color:var(--muted);margin:0 0 22px;font-size:13.5px}
+  label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:16px}
+  button{width:100%;margin-top:14px;padding:13px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+  button:disabled{opacity:.5}
+  #err{color:var(--bad);font-size:13.5px;min-height:20px;margin-top:12px}
+  .demo{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.05em;color:#fcd34d;background:#3a2a06;padding:2px 8px;border-radius:5px;margin-bottom:14px}
+</style>
+</head>
+<body>
+<main>
+  <div class="demo">W1ssLock</div>
+  <h1>Вход в W1ssLock</h1>
+  <p>Введите пароль, который вы задали в Настройках W1ssLock на Mac.</p>
+  <form id="f">
+    <label for="pw">Пароль</label>
+    <input id="pw" type="password" autocomplete="current-password" autofocus required>
+    <button id="go">Войти</button>
+    <div id="err" role="alert"></div>
+  </form>
+</main>
+<script src="/i18n.js"></script>
+<script>
+  // only same-site paths after login (never another site)
+  const raw = new URLSearchParams(location.search).get('next') || '/trade';
+  const next = /^\/(?!\/)[\w\-\/.]*$/.test(raw) ? raw : '/trade';
+  document.getElementById('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = document.getElementById('go'), err = document.getElementById('err');
+    b.disabled = true; err.textContent = '';
+    try {
+      const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: document.getElementById('pw').value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Ошибка');
+      location.replace(next);
+    } catch (x) { err.textContent = x.message; b.disabled = false; document.getElementById('pw').select(); }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,3922 @@
+[
+  {
+    "id": "24tv",
+    "name": "24 Канал",
+    "owner": "24tv",
+    "tier": 3,
+    "topic": "ukraine",
+    "url": "https://24tv.ua/rss/all.xml"
+  },
+  {
+    "id": "9to5google",
+    "name": "9to5Google",
+    "owner": "9to5",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://9to5google.com/feed/"
+  },
+  {
+    "id": "9to5mac",
+    "name": "9to5Mac",
+    "owner": "9to5",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://9to5mac.com/feed/"
+  },
+  {
+    "id": "abc",
+    "name": "ABC News",
+    "owner": "disney",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://abcnews.go.com/abcnews/topstories"
+  },
+  {
+    "id": "abc_au",
+    "name": "ABC Australia",
+    "owner": "abcau",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.abc.net.au/news/feed/2942460/rss.xml"
+  },
+  {
+    "id": "abc_au_biz",
+    "name": "ABC Australia",
+    "owner": "abc_au",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.abc.net.au/news/feed/51892/rss.xml"
+  },
+  {
+    "id": "abc_intl",
+    "name": "ABC News",
+    "owner": "disney",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://abcnews.go.com/abcnews/internationalheadlines"
+  },
+  {
+    "id": "abc_money",
+    "name": "ABC News",
+    "owner": "disney",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://abcnews.go.com/abcnews/moneyheadlines"
+  },
+  {
+    "id": "abnormalreturns",
+    "name": "Abnormal Returns",
+    "owner": "abnormal",
+    "tier": 3,
+    "topic": "markets",
+    "url": "https://abnormalreturns.com/feed/"
+  },
+  {
+    "id": "aei",
+    "name": "AEI",
+    "owner": "aei",
+    "tier": 3,
+    "topic": "economy",
+    "url": "https://www.aei.org/feed/"
+  },
+  {
+    "id": "afr",
+    "name": "Australian Financial Review",
+    "owner": "nine",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.afr.com/rss/feed.xml"
+  },
+  {
+    "id": "africanews",
+    "name": "Africanews",
+    "owner": "euronews",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.africanews.com/feed/rss"
+  },
+  {
+    "id": "africanews_biz",
+    "name": "Africanews",
+    "owner": "euronews",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.africanews.com/feed/rss?themes=business"
+  },
+  {
+    "id": "agri_pulse",
+    "name": "Agri-Pulse",
+    "owner": "agripulse",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.agri-pulse.com/rss/articles"
+  },
+  {
+    "id": "agsiw",
+    "name": "Al-Monitor",
+    "owner": "almonitor",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.al-monitor.com/rss"
+  },
+  {
+    "id": "ain",
+    "name": "AIN.UA",
+    "owner": "ain",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://ain.ua/feed/"
+  },
+  {
+    "id": "aljazeera_eco",
+    "name": "Al Jazeera",
+    "owner": "aljazeera",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.aljazeera.com/xml/rss/all.xml?economy"
+  },
+  {
+    "id": "aljazeera_ukr",
+    "name": "Al Jazeera",
+    "owner": "aljazeera",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://www.aljazeera.com/xml/rss/all.xml?ukraine"
+  },
+  {
+    "id": "allafrica",
+    "name": "AllAfrica",
+    "owner": "allafrica",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf"
+  },
+  {
+    "id": "amazon_news",
+    "name": "Amazon",
+    "owner": "amazon",
+    "tier": 1,
+    "topic": "technology",
+    "url": "https://www.aboutamazon.com/news/rss"
+  },
+  {
+    "id": "anandtech",
+    "name": "Tom's Hardware",
+    "owner": "future",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.tomshardware.com/feeds/all"
+  },
+  {
+    "id": "androidauth",
+    "name": "Android Authority",
+    "owner": "androidauth",
+    "tier": 3,
+    "topic": "technology",
+    "url": "https://www.androidauthority.com/feed/"
+  },
+  {
+    "id": "ansa",
+    "name": "ANSA",
+    "owner": "ansa",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.ansa.it/sito/notizie/topnews/topnews_rss.xml"
+  },
+  {
+    "id": "ansa_en",
+    "name": "ANSA English",
+    "owner": "ansa",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.ansa.it/english/news/english_nr_rss.xml"
+  },
+  {
+    "id": "apple_news",
+    "name": "Apple Newsroom",
+    "owner": "apple",
+    "tier": 1,
+    "topic": "technology",
+    "url": "https://www.apple.com/newsroom/rss-feed.rss"
+  },
+  {
+    "id": "appleinsider",
+    "name": "AppleInsider",
+    "owner": "appleinsider",
+    "tier": 3,
+    "topic": "technology",
+    "url": "https://appleinsider.com/rss/news/"
+  },
+  {
+    "id": "arabnews",
+    "name": "Arab News",
+    "owner": "srmg",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.arabnews.com/rss.xml"
+  },
+  {
+    "id": "ars",
+    "name": "Ars Technica",
+    "owner": "conde",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://feeds.arstechnica.com/arstechnica/index"
+  },
+  {
+    "id": "ars_ai",
+    "name": "Ars Technica",
+    "owner": "conde",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://feeds.arstechnica.com/arstechnica/technology-lab"
+  },
+  {
+    "id": "atlantafed",
+    "name": "Atlanta Fed",
+    "owner": "fed",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://www.atlantafed.org/rss/macroblog"
+  },
+  {
+    "id": "atlanticcouncil",
+    "name": "Atlantic Council",
+    "owner": "atlanticcouncil",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://www.atlanticcouncil.org/feed/"
+  },
+  {
+    "id": "aviationweek",
+    "name": "Simple Flying",
+    "owner": "valnet",
+    "tier": 3,
+    "topic": "business",
+    "url": "https://simpleflying.com/feed/"
+  },
+  {
+    "id": "awealthofcommon",
+    "name": "A Wealth of Common Sense",
+    "owner": "ritholtz",
+    "tier": 3,
+    "topic": "markets",
+    "url": "https://awealthofcommonsense.com/feed/"
+  },
+  {
+    "id": "axios",
+    "name": "Axios",
+    "owner": "cox",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://api.axios.com/feed/"
+  },
+  {
+    "id": "balkaninsight",
+    "name": "Balkan Insight",
+    "owner": "birn",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://balkaninsight.com/feed/"
+  },
+  {
+    "id": "bangkokpost",
+    "name": "Bangkok Post",
+    "owner": "postpublishing",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.bangkokpost.com/rss/data/topstories.xml"
+  },
+  {
+    "id": "bankingdive",
+    "name": "Banking Dive",
+    "owner": "industrydive",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.bankingdive.com/feeds/news/"
+  },
+  {
+    "id": "batimes",
+    "name": "Buenos Aires Times",
+    "owner": "perfil",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.batimes.com.ar/feed"
+  },
+  {
+    "id": "bbc_africa",
+    "name": "BBC",
+    "owner": "bbc",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.bbci.co.uk/news/world/africa/rss.xml"
+  },
+  {
+    "id": "bbc_asia",
+    "name": "BBC",
+    "owner": "bbc",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.bbci.co.uk/news/world/asia/rss.xml"
+  },
+  {
+    "id": "bbc_europe",
+    "name": "BBC",
+    "owner": "bbc",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.bbci.co.uk/news/world/europe/rss.xml"
+  },
+  {
+    "id": "bbc_health",
+    "name": "BBC",
+    "owner": "bbc",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://feeds.bbci.co.uk/news/health/rss.xml"
+  },
+  {
+    "id": "bbc_latam",
+    "name": "BBC",
+    "owner": "bbc",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.bbci.co.uk/news/world/latin_america/rss.xml"
+  },
+  {
+    "id": "bbc_me",
+    "name": "BBC",
+    "owner": "bbc",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.bbci.co.uk/news/world/middle_east/rss.xml"
+  },
+  {
+    "id": "bbc_politics",
+    "name": "BBC",
+    "owner": "bbc",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://feeds.bbci.co.uk/news/politics/rss.xml"
+  },
+  {
+    "id": "bbc_rus",
+    "name": "BBC News Русская служба",
+    "owner": "bbc",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.bbci.co.uk/russian/rss.xml"
+  },
+  {
+    "id": "bbc_top",
+    "name": "BBC",
+    "owner": "bbc",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.bbci.co.uk/news/rss.xml"
+  },
+  {
+    "id": "bbc_ukr",
+    "name": "BBC News Україна",
+    "owner": "bbc",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://feeds.bbci.co.uk/ukrainian/rss.xml"
+  },
+  {
+    "id": "bbc_us",
+    "name": "BBC",
+    "owner": "bbc",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml"
+  },
+  {
+    "id": "bea",
+    "name": "U.S. Bureau of Economic Analysis",
+    "owner": "bea",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://apps.bea.gov/rss/rss.xml"
+  },
+  {
+    "id": "beincrypto",
+    "name": "BeInCrypto",
+    "owner": "beincrypto",
+    "tier": 3,
+    "topic": "crypto",
+    "url": "https://beincrypto.com/feed/"
+  },
+  {
+    "id": "bellingcat",
+    "name": "Bellingcat",
+    "owner": "bellingcat",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://www.bellingcat.com/feed/"
+  },
+  {
+    "id": "benzinga",
+    "name": "Benzinga",
+    "owner": "benzinga",
+    "tier": 3,
+    "topic": "markets",
+    "url": "https://www.benzinga.com/feed"
+  },
+  {
+    "id": "bi_markets",
+    "name": "Business Insider",
+    "owner": "axelspringer",
+    "tier": 2,
+    "topic": "markets",
+    "url": "https://markets.businessinsider.com/rss/news"
+  },
+  {
+    "id": "bigpicture",
+    "name": "The Big Picture (Ritholtz)",
+    "owner": "ritholtz",
+    "tier": 3,
+    "topic": "markets",
+    "url": "https://ritholtz.com/feed/"
+  },
+  {
+    "id": "biopharmadive",
+    "name": "BioPharma Dive",
+    "owner": "industrydive",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://www.biopharmadive.com/feeds/news/"
+  },
+  {
+    "id": "bis",
+    "name": "Bank for International Settlements",
+    "owner": "bis",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://www.bis.org/doclist/all_pressrels.rss"
+  },
+  {
+    "id": "bitcoinist",
+    "name": "Bitcoinist",
+    "owner": "bitcoinist",
+    "tier": 3,
+    "topic": "crypto",
+    "url": "https://bitcoinist.com/feed/"
+  },
+  {
+    "id": "bitcoinmag",
+    "name": "Bitcoin Magazine",
+    "owner": "btcinc",
+    "tier": 3,
+    "topic": "crypto",
+    "url": "https://bitcoinmagazine.com/feed"
+  },
+  {
+    "id": "bleepingcomputer",
+    "name": "BleepingComputer",
+    "owner": "bleeping",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.bleepingcomputer.com/feed/"
+  },
+  {
+    "id": "blockworks",
+    "name": "Blockworks",
+    "owner": "blockworks",
+    "tier": 2,
+    "topic": "crypto",
+    "url": "https://blockworks.co/feed"
+  },
+  {
+    "id": "bloomberg_econ",
+    "name": "Bloomberg",
+    "owner": "bloomberg",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://feeds.bloomberg.com/economics/news.rss"
+  },
+  {
+    "id": "bloomberg_ind",
+    "name": "Bloomberg",
+    "owner": "bloomberg",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://feeds.bloomberg.com/industries/news.rss"
+  },
+  {
+    "id": "bloomberg_mkts",
+    "name": "Bloomberg",
+    "owner": "bloomberg",
+    "tier": 2,
+    "topic": "markets",
+    "url": "https://feeds.bloomberg.com/markets/news.rss"
+  },
+  {
+    "id": "bloomberg_pol",
+    "name": "Bloomberg",
+    "owner": "bloomberg",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://feeds.bloomberg.com/politics/news.rss"
+  },
+  {
+    "id": "bloomberg_tech",
+    "name": "Bloomberg",
+    "owner": "bloomberg",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://feeds.bloomberg.com/technology/news.rss"
+  },
+  {
+    "id": "bloomberg_world",
+    "name": "Bloomberg",
+    "owner": "bloomberg",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.bloomberg.com/news.rss"
+  },
+  {
+    "id": "bnn",
+    "name": "Bloomberg Línea",
+    "owner": "bloomberg",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.bloomberglinea.com/arc/outboundfeeds/rss/?outputType=xml"
+  },
+  {
+    "id": "bnnbloomberg",
+    "name": "BNN Bloomberg",
+    "owner": "bellmedia",
+    "tier": 2,
+    "topic": "markets",
+    "url": "https://www.bnnbloomberg.ca/arc/outboundfeeds/rss/?outputType=xml"
+  },
+  {
+    "id": "boc",
+    "name": "Bank of Canada",
+    "owner": "boc",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://www.bankofcanada.ca/content_type/press-releases/feed/"
+  },
+  {
+    "id": "boe_pub",
+    "name": "Bank of England",
+    "owner": "boe",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://www.bankofengland.co.uk/rss/publications"
+  },
+  {
+    "id": "boe_speech",
+    "name": "Bank of England",
+    "owner": "boe",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://www.bankofengland.co.uk/rss/speeches"
+  },
+  {
+    "id": "boerse_ard",
+    "name": "tagesschau Wirtschaft",
+    "owner": "ard",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.tagesschau.de/wirtschaft/index~rss2.xml"
+  },
+  {
+    "id": "boj",
+    "name": "Bank of Japan",
+    "owner": "boj",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://www.boj.or.jp/en/rss/whatsnew.xml"
+  },
+  {
+    "id": "breakingdefense",
+    "name": "Breaking Defense",
+    "owner": "breakingmedia",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://breakingdefense.com/feed/"
+  },
+  {
+    "id": "business_standard",
+    "name": "Business Standard",
+    "owner": "bsl",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.business-standard.com/rss/home_page_top_stories.rss"
+  },
+  {
+    "id": "businessday_ng",
+    "name": "BusinessDay Nigeria",
+    "owner": "businessday",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://businessday.ng/feed/"
+  },
+  {
+    "id": "businessinsider",
+    "name": "Business Insider",
+    "owner": "axelspringer",
+    "tier": 3,
+    "topic": "business",
+    "url": "https://feeds.businessinsider.com/custom/all"
+  },
+  {
+    "id": "businesstimes_sg",
+    "name": "The Business Times (SG)",
+    "owner": "sph",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.businesstimes.com.sg/rss/top-stories"
+  },
+  {
+    "id": "businesswire",
+    "name": "Business Wire",
+    "owner": "berkshire",
+    "tier": 1,
+    "topic": "business",
+    "url": "https://feed.businesswire.com/rss/home/?rss=G1QFDERJXkJeEFtRWQ=="
+  },
+  {
+    "id": "calculatedrisk",
+    "name": "Calculated Risk",
+    "owner": "calcrisk",
+    "tier": 3,
+    "topic": "economy",
+    "url": "https://www.calculatedriskblog.com/feeds/posts/default"
+  },
+  {
+    "id": "canarymedia",
+    "name": "Canary Media",
+    "owner": "canary",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://www.canarymedia.com/rss.rss"
+  },
+  {
+    "id": "carbonbrief",
+    "name": "Carbon Brief",
+    "owner": "carbonbrief",
+    "tier": 3,
+    "topic": "energy",
+    "url": "https://www.carbonbrief.org/feed/"
+  },
+  {
+    "id": "cbc",
+    "name": "CBC News",
+    "owner": "cbc",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.cbc.ca/webfeed/rss/rss-world"
+  },
+  {
+    "id": "cbc_biz",
+    "name": "CBC News",
+    "owner": "cbc",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.cbc.ca/webfeed/rss/rss-business"
+  },
+  {
+    "id": "cbc_politics",
+    "name": "CBC",
+    "owner": "cbc",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://www.cbc.ca/webfeed/rss/rss-politics"
+  },
+  {
+    "id": "cbc_tech",
+    "name": "CBC",
+    "owner": "cbc",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.cbc.ca/webfeed/rss/rss-technology"
+  },
+  {
+    "id": "cbs",
+    "name": "CBS News",
+    "owner": "paramount",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.cbsnews.com/latest/rss/main"
+  },
+  {
+    "id": "cbs_money",
+    "name": "CBS News",
+    "owner": "paramount",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.cbsnews.com/latest/rss/moneywatch"
+  },
+  {
+    "id": "cbs_politics",
+    "name": "CBS News",
+    "owner": "paramount",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://www.cbsnews.com/latest/rss/politics"
+  },
+  {
+    "id": "cbs_tech",
+    "name": "CBS News",
+    "owner": "paramount",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.cbsnews.com/latest/rss/technology"
+  },
+  {
+    "id": "cbs_world",
+    "name": "CBS News",
+    "owner": "paramount",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.cbsnews.com/latest/rss/world"
+  },
+  {
+    "id": "cdc",
+    "name": "U.S. CDC",
+    "owner": "cdc",
+    "tier": 1,
+    "topic": "science_health",
+    "url": "https://tools.cdc.gov/api/v2/resources/media/132608.rss"
+  },
+  {
+    "id": "censor",
+    "name": "Цензор.НЕТ",
+    "owner": "censor",
+    "tier": 3,
+    "topic": "ukraine",
+    "url": "https://censor.net/includes/news_uk.xml"
+  },
+  {
+    "id": "census",
+    "name": "U.S. Census Bureau",
+    "owner": "census",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://www.census.gov/economic-indicators/indicator.xml"
+  },
+  {
+    "id": "cftc",
+    "name": "U.S. CFTC",
+    "owner": "cftc",
+    "tier": 1,
+    "topic": "markets",
+    "url": "https://www.cftc.gov/RSS/RSSGP/rssgp.xml"
+  },
+  {
+    "id": "cityam",
+    "name": "City A.M.",
+    "owner": "cityam",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.cityam.com/feed/"
+  },
+  {
+    "id": "civil_ge",
+    "name": "Civil.ge",
+    "owner": "civilge",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://civil.ge/feed"
+  },
+  {
+    "id": "clarin",
+    "name": "Clarín",
+    "owner": "clarin",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.clarin.com/rss/lo-ultimo/"
+  },
+  {
+    "id": "cleantechnica",
+    "name": "CleanTechnica",
+    "owner": "cleantechnica",
+    "tier": 3,
+    "topic": "energy",
+    "url": "https://cleantechnica.com/feed/"
+  },
+  {
+    "id": "cna",
+    "name": "CNA",
+    "owner": "mediacorp",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml"
+  },
+  {
+    "id": "cna_biz",
+    "name": "CNA",
+    "owner": "mediacorp",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6936"
+  },
+  {
+    "id": "cnbc_asia",
+    "name": "CNBC",
+    "owner": "cnbc",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.cnbc.com/id/19832390/device/rss/rss.html"
+  },
+  {
+    "id": "cnbc_earnings",
+    "name": "CNBC",
+    "owner": "cnbc",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.cnbc.com/id/15839135/device/rss/rss.html"
+  },
+  {
+    "id": "cnbc_economy",
+    "name": "CNBC",
+    "owner": "cnbc",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.cnbc.com/id/20910258/device/rss/rss.html"
+  },
+  {
+    "id": "cnbc_energy",
+    "name": "CNBC",
+    "owner": "cnbc",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://www.cnbc.com/id/19836768/device/rss/rss.html"
+  },
+  {
+    "id": "cnbc_europe",
+    "name": "CNBC",
+    "owner": "cnbc",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.cnbc.com/id/19794221/device/rss/rss.html"
+  },
+  {
+    "id": "cnbc_finance",
+    "name": "CNBC",
+    "owner": "cnbc",
+    "tier": 2,
+    "topic": "markets",
+    "url": "https://www.cnbc.com/id/10000664/device/rss/rss.html"
+  },
+  {
+    "id": "cnbc_politics",
+    "name": "CNBC",
+    "owner": "cnbc",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://www.cnbc.com/id/10000113/device/rss/rss.html"
+  },
+  {
+    "id": "cnbc_realestate",
+    "name": "CNBC",
+    "owner": "cnbc",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.cnbc.com/id/10000115/device/rss/rss.html"
+  },
+  {
+    "id": "cnbc_tech",
+    "name": "CNBC",
+    "owner": "cnbc",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.cnbc.com/id/19854910/device/rss/rss.html"
+  },
+  {
+    "id": "cnet",
+    "name": "CNET",
+    "owner": "ziffdavis",
+    "tier": 3,
+    "topic": "technology",
+    "url": "https://www.cnet.com/rss/news/"
+  },
+  {
+    "id": "coindesk",
+    "name": "CoinDesk",
+    "owner": "coindesk",
+    "tier": 2,
+    "topic": "crypto",
+    "url": "https://www.coindesk.com/arc/outboundfeeds/rss/?outputType=xml"
+  },
+  {
+    "id": "coingeek",
+    "name": "CoinGeek",
+    "owner": "coingeek",
+    "tier": 3,
+    "topic": "crypto",
+    "url": "https://coingeek.com/feed/"
+  },
+  {
+    "id": "cointelegraph",
+    "name": "Cointelegraph",
+    "owner": "cointelegraph",
+    "tier": 2,
+    "topic": "crypto",
+    "url": "https://cointelegraph.com/rss"
+  },
+  {
+    "id": "cryptobriefing",
+    "name": "Crypto Briefing",
+    "owner": "cryptobriefing",
+    "tier": 3,
+    "topic": "crypto",
+    "url": "https://cryptobriefing.com/feed/"
+  },
+  {
+    "id": "cryptoslate",
+    "name": "CryptoSlate",
+    "owner": "cryptoslate",
+    "tier": 3,
+    "topic": "crypto",
+    "url": "https://cryptoslate.com/feed/"
+  },
+  {
+    "id": "csmonitor",
+    "name": "Christian Science Monitor",
+    "owner": "csmonitor",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://rss.csmonitor.com/feeds/world"
+  },
+  {
+    "id": "dailymaverick",
+    "name": "Daily Maverick",
+    "owner": "maverick",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.dailymaverick.co.za/dmrss/"
+  },
+  {
+    "id": "dailysabah",
+    "name": "Daily Sabah",
+    "owner": "turkuvaz",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://www.dailysabah.com/rss/home-page"
+  },
+  {
+    "id": "darkreading",
+    "name": "Dark Reading",
+    "owner": "informa",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.darkreading.com/rss.xml"
+  },
+  {
+    "id": "datacenterdyn",
+    "name": "DatacenterDynamics",
+    "owner": "dcd",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.datacenterdynamics.com/en/rss/"
+  },
+  {
+    "id": "dawn",
+    "name": "Dawn",
+    "owner": "dawn",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.dawn.com/feeds/home"
+  },
+  {
+    "id": "decrypt",
+    "name": "Decrypt",
+    "owner": "decrypt",
+    "tier": 2,
+    "topic": "crypto",
+    "url": "https://decrypt.co/feed"
+  },
+  {
+    "id": "defense_gov",
+    "name": "U.S. Department of Defense",
+    "owner": "dod",
+    "tier": 1,
+    "topic": "world",
+    "url": "https://www.defense.gov/DesktopModules/ArticleCS/RSS.ashx?ContentType=1&Site=945&max=10"
+  },
+  {
+    "id": "defense_news",
+    "name": "Defense News",
+    "owner": "sightline",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.defensenews.com/arc/outboundfeeds/rss/?outputType=xml"
+  },
+  {
+    "id": "derstandard",
+    "name": "Der Standard",
+    "owner": "standard",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.derstandard.at/rss"
+  },
+  {
+    "id": "digitimes",
+    "name": "DigiTimes",
+    "owner": "digitimes",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.digitimes.com/rss/daily.xml"
+  },
+  {
+    "id": "diplomat",
+    "name": "The Diplomat",
+    "owner": "diplomat",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://thediplomat.com/feed/"
+  },
+  {
+    "id": "dlnews",
+    "name": "DL News",
+    "owner": "dlnews",
+    "tier": 2,
+    "topic": "crypto",
+    "url": "https://www.dlnews.com/arc/outboundfeeds/rss/"
+  },
+  {
+    "id": "doj",
+    "name": "U.S. Department of Justice",
+    "owner": "doj",
+    "tier": 1,
+    "topic": "politics",
+    "url": "https://www.justice.gov/news/rss?type=press_release&m=1"
+  },
+  {
+    "id": "dou",
+    "name": "DOU",
+    "owner": "dou",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://dou.ua/feed/"
+  },
+  {
+    "id": "dutchnews",
+    "name": "DutchNews",
+    "owner": "dutchnews",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://www.dutchnews.nl/feed/"
+  },
+  {
+    "id": "dw_asia",
+    "name": "Deutsche Welle",
+    "owner": "dw",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://rss.dw.com/rdf/rss-en-asia"
+  },
+  {
+    "id": "dw_de",
+    "name": "Deutsche Welle (de)",
+    "owner": "dw",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://rss.dw.com/rdf/rss-de-all"
+  },
+  {
+    "id": "dw_europe",
+    "name": "Deutsche Welle",
+    "owner": "dw",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://rss.dw.com/rdf/rss-en-eu"
+  },
+  {
+    "id": "dw_ger",
+    "name": "Deutsche Welle",
+    "owner": "dw",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://rss.dw.com/rdf/rss-en-ger"
+  },
+  {
+    "id": "dw_ru",
+    "name": "DW на русском",
+    "owner": "dw",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://rss.dw.com/xml/rss-ru-all"
+  },
+  {
+    "id": "dw_ru2",
+    "name": "Deutsche Welle (рус.)",
+    "owner": "dw",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://rss.dw.com/rdf/rss-ru-all"
+  },
+  {
+    "id": "dw_ua",
+    "name": "DW Українською",
+    "owner": "dw",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://rss.dw.com/xml/rss-ukr-all"
+  },
+  {
+    "id": "dw_ua2",
+    "name": "Deutsche Welle (укр.)",
+    "owner": "dw",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://rss.dw.com/rdf/rss-ukr-all"
+  },
+  {
+    "id": "ecb_blog",
+    "name": "European Central Bank",
+    "owner": "ecb",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://www.ecb.europa.eu/rss/blog.html"
+  },
+  {
+    "id": "ecfr",
+    "name": "ECFR",
+    "owner": "ecfr",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://ecfr.eu/feed/"
+  },
+  {
+    "id": "econbrowser",
+    "name": "Econbrowser",
+    "owner": "econbrowser",
+    "tier": 3,
+    "topic": "economy",
+    "url": "https://econbrowser.com/feed"
+  },
+  {
+    "id": "economictimes",
+    "name": "Economic Times",
+    "owner": "bennett",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://economictimes.indiatimes.com/rssfeedstopstories.cms"
+  },
+  {
+    "id": "economist_asia",
+    "name": "The Economist",
+    "owner": "economist",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.economist.com/asia/rss.xml"
+  },
+  {
+    "id": "economist_biz",
+    "name": "The Economist",
+    "owner": "economist",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.economist.com/business/rss.xml"
+  },
+  {
+    "id": "economist_europe",
+    "name": "The Economist",
+    "owner": "economist",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.economist.com/europe/rss.xml"
+  },
+  {
+    "id": "economist_sci",
+    "name": "The Economist",
+    "owner": "economist",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://www.economist.com/science-and-technology/rss.xml"
+  },
+  {
+    "id": "economist_world",
+    "name": "The Economist",
+    "owner": "economist",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.economist.com/the-world-this-week/rss.xml"
+  },
+  {
+    "id": "eetimes",
+    "name": "EE Times",
+    "owner": "aspencore",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.eetimes.com/feed/"
+  },
+  {
+    "id": "eia_press",
+    "name": "U.S. Energy Information Administration",
+    "owner": "eia",
+    "tier": 1,
+    "topic": "energy",
+    "url": "https://www.eia.gov/rss/press_rss.xml"
+  },
+  {
+    "id": "ekonomika_ua",
+    "name": "Економічна правда (фінанси)",
+    "owner": "pravda_ua",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.epravda.com.ua/rss/finances/"
+  },
+  {
+    "id": "electrek",
+    "name": "Electrek",
+    "owner": "9to5",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://electrek.co/feed/"
+  },
+  {
+    "id": "electrive",
+    "name": "electrive",
+    "owner": "electrive",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://www.electrive.com/feed/"
+  },
+  {
+    "id": "elfinanciero",
+    "name": "El Financiero",
+    "owner": "elfinanciero",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.elfinanciero.com.mx/arc/outboundfeeds/rss/?outputType=xml"
+  },
+  {
+    "id": "elmundo",
+    "name": "El Mundo",
+    "owner": "unidad",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://e00-elmundo.uecdn.es/elmundo/rss/portada.xml"
+  },
+  {
+    "id": "elpais",
+    "name": "El País (English)",
+    "owner": "prisa",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.elpais.com/mrss-s/pages/ep/site/english.elpais.com/portada"
+  },
+  {
+    "id": "elpais_eco",
+    "name": "El País",
+    "owner": "prisa",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/economia/portada"
+  },
+  {
+    "id": "eltiempo",
+    "name": "El Tiempo",
+    "owner": "eltiempo",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.eltiempo.com/rss/mundo.xml"
+  },
+  {
+    "id": "emerging_europe",
+    "name": "Emerging Europe",
+    "owner": "emergingeurope",
+    "tier": 3,
+    "topic": "economy",
+    "url": "https://emerging-europe.com/feed/"
+  },
+  {
+    "id": "endpoints",
+    "name": "Endpoints News",
+    "owner": "endpoints",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://endpts.com/feed/"
+  },
+  {
+    "id": "engadget",
+    "name": "Engadget",
+    "owner": "yahoo",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.engadget.com/rss.xml"
+  },
+  {
+    "id": "entrepreneur",
+    "name": "Entrepreneur",
+    "owner": "entrepreneur",
+    "tier": 3,
+    "topic": "business",
+    "url": "https://www.entrepreneur.com/latest.rss"
+  },
+  {
+    "id": "ep",
+    "name": "European Parliament",
+    "owner": "eu",
+    "tier": 1,
+    "topic": "politics",
+    "url": "https://www.europarl.europa.eu/rss/doc/press-releases/en.xml"
+  },
+  {
+    "id": "err",
+    "name": "ERR News",
+    "owner": "err",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://news.err.ee/rss"
+  },
+  {
+    "id": "esa",
+    "name": "European Space Agency",
+    "owner": "esa",
+    "tier": 1,
+    "topic": "science_health",
+    "url": "https://www.esa.int/rssfeed/TopNews"
+  },
+  {
+    "id": "espreso",
+    "name": "Еспресо",
+    "owner": "espreso",
+    "tier": 3,
+    "topic": "ukraine",
+    "url": "https://espreso.tv/rss"
+  },
+  {
+    "id": "et_markets",
+    "name": "Economic Times",
+    "owner": "bennett",
+    "tier": 2,
+    "topic": "markets",
+    "url": "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms"
+  },
+  {
+    "id": "eu_comm",
+    "name": "European Commission",
+    "owner": "eucommission",
+    "tier": 1,
+    "topic": "politics",
+    "url": "https://ec.europa.eu/commission/presscorner/api/rss?language=en"
+  },
+  {
+    "id": "eu_council",
+    "name": "Council of the EU",
+    "owner": "eu",
+    "tier": 1,
+    "topic": "politics",
+    "url": "https://www.consilium.europa.eu/en/rss/pressreleases.ashx"
+  },
+  {
+    "id": "euractiv",
+    "name": "Euractiv",
+    "owner": "euractiv",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://www.euractiv.com/feed/"
+  },
+  {
+    "id": "euromaidanpress",
+    "name": "Euromaidan Press",
+    "owner": "euromaidan",
+    "tier": 3,
+    "topic": "ukraine",
+    "url": "https://euromaidanpress.com/feed/"
+  },
+  {
+    "id": "euronews",
+    "name": "Euronews",
+    "owner": "euronews",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.euronews.com/rss"
+  },
+  {
+    "id": "euronews_biz",
+    "name": "Euronews",
+    "owner": "euronews",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.euronews.com/rss?level=vertical&name=business"
+  },
+  {
+    "id": "euronews_my",
+    "name": "Euronews",
+    "owner": "euronews",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.euronews.com/rss?level=theme&name=news"
+  },
+  {
+    "id": "f24_americas",
+    "name": "France 24",
+    "owner": "fmm",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.france24.com/en/americas/rss"
+  },
+  {
+    "id": "f24_biz",
+    "name": "France 24",
+    "owner": "fmm",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.france24.com/en/business-tech/rss"
+  },
+  {
+    "id": "f24_europe",
+    "name": "France 24",
+    "owner": "fmm",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.france24.com/en/europe/rss"
+  },
+  {
+    "id": "fastcompany",
+    "name": "Fast Company",
+    "owner": "mansueto",
+    "tier": 3,
+    "topic": "business",
+    "url": "https://www.fastcompany.com/latest/rss"
+  },
+  {
+    "id": "faz",
+    "name": "Frankfurter Allgemeine",
+    "owner": "faz",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.faz.net/rss/aktuell/"
+  },
+  {
+    "id": "faz_wirtschaft",
+    "name": "Frankfurter Allgemeine",
+    "owner": "faz",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.faz.net/rss/aktuell/wirtschaft/"
+  },
+  {
+    "id": "fda",
+    "name": "U.S. FDA",
+    "owner": "fda",
+    "tier": 1,
+    "topic": "science_health",
+    "url": "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/press-releases/rss.xml"
+  },
+  {
+    "id": "fdic",
+    "name": "FDIC",
+    "owner": "fdic",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://www.fdic.gov/rss.xml"
+  },
+  {
+    "id": "fed_monetary",
+    "name": "Federal Reserve",
+    "owner": "fed",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://www.federalreserve.gov/feeds/press_monetary.xml"
+  },
+  {
+    "id": "fed_speech",
+    "name": "Federal Reserve",
+    "owner": "fed",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://www.federalreserve.gov/feeds/speeches.xml"
+  },
+  {
+    "id": "figaro_eco",
+    "name": "Le Figaro",
+    "owner": "figaro",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.lefigaro.fr/rss/figaro_economie.xml"
+  },
+  {
+    "id": "finclub",
+    "name": "Finance.ua",
+    "owner": "financeua",
+    "tier": 3,
+    "topic": "economy",
+    "url": "https://news.finance.ua/ua/rss"
+  },
+  {
+    "id": "focustaiwan",
+    "name": "Focus Taiwan (CNA)",
+    "owner": "cna_tw",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.feedburner.com/rsscna/engnews"
+  },
+  {
+    "id": "folha",
+    "name": "Folha de S.Paulo",
+    "owner": "folha",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.folha.uol.com.br/emcimadahora/rss091.xml"
+  },
+  {
+    "id": "forbes_biz",
+    "name": "Forbes",
+    "owner": "forbes",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.forbes.com/business/feed/"
+  },
+  {
+    "id": "forbes_innov",
+    "name": "Forbes",
+    "owner": "forbes",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.forbes.com/innovation/feed/"
+  },
+  {
+    "id": "foreignaffairs",
+    "name": "Foreign Affairs",
+    "owner": "cfr",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://www.foreignaffairs.com/rss.xml"
+  },
+  {
+    "id": "foreignpolicy",
+    "name": "Foreign Policy",
+    "owner": "grahamholdings",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://foreignpolicy.com/feed/"
+  },
+  {
+    "id": "forexlive",
+    "name": "ForexLive",
+    "owner": "forexlive",
+    "tier": 2,
+    "topic": "markets",
+    "url": "https://www.forexlive.com/feed/news"
+  },
+  {
+    "id": "forkast",
+    "name": "Forkast",
+    "owner": "forkast",
+    "tier": 3,
+    "topic": "crypto",
+    "url": "https://forkast.news/feed/"
+  },
+  {
+    "id": "fortune",
+    "name": "Fortune",
+    "owner": "fortune",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://fortune.com/feed/"
+  },
+  {
+    "id": "fortune_fin",
+    "name": "Fortune",
+    "owner": "fortune",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://fortune.com/feed/fortune-feeds/?id=3230629"
+  },
+  {
+    "id": "fox_world",
+    "name": "Fox News",
+    "owner": "fox",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://moxie.foxnews.com/google-publisher/world.xml"
+  },
+  {
+    "id": "foxbiz",
+    "name": "Fox Business",
+    "owner": "fox",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://moxie.foxbusiness.com/google-publisher/latest.xml"
+  },
+  {
+    "id": "france24_africa",
+    "name": "France 24",
+    "owner": "fmm",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.france24.com/en/africa/rss"
+  },
+  {
+    "id": "france24_asia",
+    "name": "France 24",
+    "owner": "fmm",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.france24.com/en/asia-pacific/rss"
+  },
+  {
+    "id": "france24_mideast",
+    "name": "France 24",
+    "owner": "fmm",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.france24.com/en/middle-east/rss"
+  },
+  {
+    "id": "franceinfo",
+    "name": "franceinfo",
+    "owner": "radiofrance",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.francetvinfo.fr/titres.rss"
+  },
+  {
+    "id": "freightwaves",
+    "name": "FreightWaves",
+    "owner": "freightwaves",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.freightwaves.com/news/feed"
+  },
+  {
+    "id": "ft_companies",
+    "name": "Financial Times",
+    "owner": "ft",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.ft.com/companies?format=rss"
+  },
+  {
+    "id": "ft_markets",
+    "name": "Financial Times",
+    "owner": "ft",
+    "tier": 2,
+    "topic": "markets",
+    "url": "https://www.ft.com/markets?format=rss"
+  },
+  {
+    "id": "ft_tech",
+    "name": "Financial Times",
+    "owner": "ft",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.ft.com/technology?format=rss"
+  },
+  {
+    "id": "ft_us",
+    "name": "Financial Times",
+    "owner": "ft",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.ft.com/us-economy?format=rss"
+  },
+  {
+    "id": "ft_world",
+    "name": "Financial Times",
+    "owner": "ft",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.ft.com/world?format=rss"
+  },
+  {
+    "id": "fxstreet",
+    "name": "FXStreet",
+    "owner": "fxstreet",
+    "tier": 3,
+    "topic": "markets",
+    "url": "https://www.fxstreet.com/rss/news"
+  },
+  {
+    "id": "fxstreet_an",
+    "name": "FXStreet",
+    "owner": "fxstreet",
+    "tier": 3,
+    "topic": "markets",
+    "url": "https://www.fxstreet.com/rss/analysis"
+  },
+  {
+    "id": "g1",
+    "name": "G1 Globo",
+    "owner": "globo",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://g1.globo.com/rss/g1/"
+  },
+  {
+    "id": "gcaptain",
+    "name": "gCaptain",
+    "owner": "gcaptain",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://gcaptain.com/feed/"
+  },
+  {
+    "id": "globe",
+    "name": "The Globe and Mail",
+    "owner": "globe",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/business/"
+  },
+  {
+    "id": "globes",
+    "name": "Globes",
+    "owner": "globes",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://en.globes.co.il/WebService/Rss/RssFeeder.asmx/FeederNode?iID=1725"
+  },
+  {
+    "id": "google_blog",
+    "name": "Google",
+    "owner": "google",
+    "tier": 1,
+    "topic": "technology",
+    "url": "https://blog.google/rss/"
+  },
+  {
+    "id": "gov_uk",
+    "name": "GOV.UK",
+    "owner": "ukgov",
+    "tier": 1,
+    "topic": "politics",
+    "url": "https://www.gov.uk/search/news-and-communications.atom"
+  },
+  {
+    "id": "guardian_biz",
+    "name": "The Guardian",
+    "owner": "guardian",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.theguardian.com/uk/business/rss"
+  },
+  {
+    "id": "guardian_china",
+    "name": "The Guardian",
+    "owner": "guardian",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.theguardian.com/world/china/rss"
+  },
+  {
+    "id": "guardian_eco",
+    "name": "The Guardian",
+    "owner": "guardian",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.theguardian.com/business/economics/rss"
+  },
+  {
+    "id": "guardian_env",
+    "name": "The Guardian",
+    "owner": "guardian",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://www.theguardian.com/environment/rss"
+  },
+  {
+    "id": "guardian_markets",
+    "name": "The Guardian",
+    "owner": "guardian",
+    "tier": 2,
+    "topic": "markets",
+    "url": "https://www.theguardian.com/business/stock-markets/rss"
+  },
+  {
+    "id": "guardian_mideast",
+    "name": "The Guardian",
+    "owner": "guardian",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.theguardian.com/world/middleeast/rss"
+  },
+  {
+    "id": "guardian_tech",
+    "name": "The Guardian",
+    "owner": "guardian",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.theguardian.com/uk/technology/rss"
+  },
+  {
+    "id": "guardian_ukr",
+    "name": "The Guardian",
+    "owner": "guardian",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://www.theguardian.com/world/ukraine/rss"
+  },
+  {
+    "id": "guardian_us",
+    "name": "The Guardian",
+    "owner": "guardian",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://www.theguardian.com/us-news/rss"
+  },
+  {
+    "id": "guardian_world",
+    "name": "The Guardian",
+    "owner": "guardian",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.theguardian.com/world/rss"
+  },
+  {
+    "id": "gulfnews",
+    "name": "Gulf News",
+    "owner": "gulfnews",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://gulfnews.com/feed"
+  },
+  {
+    "id": "haaretz",
+    "name": "Haaretz",
+    "owner": "haaretz",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.haaretz.com/srv/haaretz-latest-headlines"
+  },
+  {
+    "id": "hackernews_sec",
+    "name": "The Hacker News",
+    "owner": "thehackernews",
+    "tier": 3,
+    "topic": "technology",
+    "url": "https://feeds.feedburner.com/TheHackersNews"
+  },
+  {
+    "id": "handelsblatt",
+    "name": "Handelsblatt",
+    "owner": "handelsblatt",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.handelsblatt.com/contentexport/feed/schlagzeilen"
+  },
+  {
+    "id": "healio",
+    "name": "MedPage Today",
+    "owner": "ziffdavis",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://www.medpagetoday.com/rss/headlines.xml"
+  },
+  {
+    "id": "hkfp",
+    "name": "Hong Kong Free Press",
+    "owner": "hkfp",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://hongkongfp.com/feed/"
+  },
+  {
+    "id": "hn",
+    "name": "Hacker News (front page)",
+    "owner": "ycombinator",
+    "tier": 3,
+    "topic": "technology",
+    "url": "https://hnrss.org/frontpage?points=300"
+  },
+  {
+    "id": "housingwire",
+    "name": "HousingWire",
+    "owner": "housingwire",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.housingwire.com/feed/"
+  },
+  {
+    "id": "hungarytoday",
+    "name": "Hungary Today",
+    "owner": "hungarytoday",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://hungarytoday.hu/feed/"
+  },
+  {
+    "id": "icelandreview",
+    "name": "The Local Germany",
+    "owner": "thelocal",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://www.thelocal.de/feeds/rss.php"
+  },
+  {
+    "id": "ieee_spectrum",
+    "name": "IEEE Spectrum",
+    "owner": "ieee",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://spectrum.ieee.org/feeds/feed.rss"
+  },
+  {
+    "id": "ilsole",
+    "name": "Il Sole 24 Ore",
+    "owner": "confindustria",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.ilsole24ore.com/rss/economia.xml"
+  },
+  {
+    "id": "independent",
+    "name": "The Independent",
+    "owner": "independent",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.independent.co.uk/news/world/rss"
+  },
+  {
+    "id": "independent_biz",
+    "name": "The Independent",
+    "owner": "independent",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.independent.co.uk/news/business/rss"
+  },
+  {
+    "id": "infobae",
+    "name": "Infobae",
+    "owner": "infobae",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.infobae.com/arc/outboundfeeds/rss/"
+  },
+  {
+    "id": "infoq",
+    "name": "InfoQ",
+    "owner": "c4media",
+    "tier": 3,
+    "topic": "technology",
+    "url": "https://feed.infoq.com/"
+  },
+  {
+    "id": "inquirer",
+    "name": "Philippine Daily Inquirer",
+    "owner": "inquirer",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.inquirer.net/fullfeed"
+  },
+  {
+    "id": "insideclimate",
+    "name": "Inside Climate News",
+    "owner": "icn",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://insideclimatenews.org/feed/"
+  },
+  {
+    "id": "insideevs",
+    "name": "InsideEVs",
+    "owner": "motorsport",
+    "tier": 3,
+    "topic": "technology",
+    "url": "https://insideevs.com/rss/news/all/"
+  },
+  {
+    "id": "intellinews",
+    "name": "bne IntelliNews",
+    "owner": "intellinews",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.intellinews.com/feed/"
+  },
+  {
+    "id": "interfax_ua",
+    "name": "Інтерфакс-Україна",
+    "owner": "interfaxua",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://interfax.com.ua/news/last.rss"
+  },
+  {
+    "id": "interfax_ua_ec",
+    "name": "Інтерфакс-Україна",
+    "owner": "interfaxua",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://interfax.com.ua/news/economic.rss"
+  },
+  {
+    "id": "interfax_ua_en",
+    "name": "Interfax-Ukraine",
+    "owner": "interfaxua",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://en.interfax.com.ua/news/last.rss"
+  },
+  {
+    "id": "investing_comm",
+    "name": "Investing.com",
+    "owner": "investingcom",
+    "tier": 3,
+    "topic": "energy",
+    "url": "https://www.investing.com/rss/news_11.rss"
+  },
+  {
+    "id": "investing_econ",
+    "name": "Investing.com",
+    "owner": "investingcom",
+    "tier": 3,
+    "topic": "economy",
+    "url": "https://www.investing.com/rss/news_14.rss"
+  },
+  {
+    "id": "investing_fx",
+    "name": "Investing.com",
+    "owner": "investingcom",
+    "tier": 3,
+    "topic": "markets",
+    "url": "https://www.investing.com/rss/news_1.rss"
+  },
+  {
+    "id": "investing_news",
+    "name": "Investing.com",
+    "owner": "investingcom",
+    "tier": 3,
+    "topic": "markets",
+    "url": "https://www.investing.com/rss/news.rss"
+  },
+  {
+    "id": "iranintl",
+    "name": "Iran International",
+    "owner": "iranintl",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://www.iranintl.com/en/feed"
+  },
+  {
+    "id": "irishtimes",
+    "name": "Irish Times",
+    "owner": "irishtimes",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.irishtimes.com/arc/outboundfeeds/feed-world/?outputType=xml"
+  },
+  {
+    "id": "japantimes",
+    "name": "Japan Times",
+    "owner": "japantimes",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.japantimes.co.jp/feed/"
+  },
+  {
+    "id": "kff",
+    "name": "KFF Health News",
+    "owner": "kff",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://kffhealthnews.org/feed/"
+  },
+  {
+    "id": "kiplinger",
+    "name": "Kiplinger",
+    "owner": "future",
+    "tier": 3,
+    "topic": "economy",
+    "url": "https://www.kiplinger.com/feed/all"
+  },
+  {
+    "id": "kyivpost",
+    "name": "Kyiv Post",
+    "owner": "kyivpost",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://www.kyivpost.com/feed"
+  },
+  {
+    "id": "lancet",
+    "name": "The Lancet",
+    "owner": "elsevier",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://www.thelancet.com/rssfeed/lancet_online.xml"
+  },
+  {
+    "id": "latimes",
+    "name": "Los Angeles Times",
+    "owner": "latimes",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.latimes.com/world-nation/rss2.0.xml"
+  },
+  {
+    "id": "latimes_biz",
+    "name": "Los Angeles Times",
+    "owner": "latimes",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.latimes.com/business/rss2.0.xml"
+  },
+  {
+    "id": "latribune",
+    "name": "La Tribune",
+    "owner": "latribune",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.latribune.fr/feed.xml"
+  },
+  {
+    "id": "lavanguardia",
+    "name": "La Vanguardia",
+    "owner": "godo",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.lavanguardia.com/rss/home.xml"
+  },
+  {
+    "id": "lawfare",
+    "name": "Lawfare",
+    "owner": "lawfare",
+    "tier": 3,
+    "topic": "politics",
+    "url": "https://www.lawfaremedia.org/feeds/articles"
+  },
+  {
+    "id": "lemonde",
+    "name": "Le Monde (English)",
+    "owner": "lemonde",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.lemonde.fr/en/rss/une.xml"
+  },
+  {
+    "id": "lemonde_eco",
+    "name": "Le Monde",
+    "owner": "lemonde",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.lemonde.fr/economie/rss_full.xml"
+  },
+  {
+    "id": "libertystreet",
+    "name": "Liberty Street Economics (NY Fed)",
+    "owner": "nyfed",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://libertystreeteconomics.newyorkfed.org/feed/"
+  },
+  {
+    "id": "liga",
+    "name": "LIGA.net",
+    "owner": "liga",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://www.liga.net/news/all/rss.xml"
+  },
+  {
+    "id": "livemint",
+    "name": "Mint",
+    "owner": "htmedia",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.livemint.com/rss/news"
+  },
+  {
+    "id": "livescience",
+    "name": "Live Science",
+    "owner": "future",
+    "tier": 3,
+    "topic": "science_health",
+    "url": "https://www.livescience.com/feeds/all"
+  },
+  {
+    "id": "lowy",
+    "name": "Lowy Institute (The Interpreter)",
+    "owner": "lowy",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://www.lowyinstitute.org/the-interpreter/rss.xml"
+  },
+  {
+    "id": "lrt",
+    "name": "LRT English",
+    "owner": "lrt",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.lrt.lt/en/news-in-english?rss"
+  },
+  {
+    "id": "lsm",
+    "name": "LSM (Latvia)",
+    "owner": "lsm",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://eng.lsm.lv/rss/"
+  },
+  {
+    "id": "macrumors",
+    "name": "MacRumors",
+    "owner": "macrumors",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://feeds.macrumors.com/MacRumors-All"
+  },
+  {
+    "id": "manager_magazin",
+    "name": "manager magazin",
+    "owner": "spiegel",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.manager-magazin.de/news/index.rss"
+  },
+  {
+    "id": "marginalrev",
+    "name": "Marginal Revolution",
+    "owner": "mr",
+    "tier": 3,
+    "topic": "economy",
+    "url": "https://marginalrevolution.com/feed"
+  },
+  {
+    "id": "marketbeat",
+    "name": "MarketBeat",
+    "owner": "marketbeat",
+    "tier": 3,
+    "topic": "markets",
+    "url": "https://www.marketbeat.com/feed/"
+  },
+  {
+    "id": "mediazona",
+    "name": "Медиазона",
+    "owner": "mediazona",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://zona.media/rss"
+  },
+  {
+    "id": "medicalxpress",
+    "name": "Medical Xpress",
+    "owner": "sciencex",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://medicalxpress.com/rss-feed/"
+  },
+  {
+    "id": "meduza",
+    "name": "Meduza (English)",
+    "owner": "meduza",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://meduza.io/rss/en/all"
+  },
+  {
+    "id": "mercopress",
+    "name": "MercoPress",
+    "owner": "mercopress",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://en.mercopress.com/rss/"
+  },
+  {
+    "id": "mercopress_x",
+    "name": "Bloomberg Línea",
+    "owner": "bloomberglinea",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.bloomberglinea.com/arc/outboundfeeds/rss.xml"
+  },
+  {
+    "id": "meta_news",
+    "name": "Meta",
+    "owner": "meta",
+    "tier": 1,
+    "topic": "technology",
+    "url": "https://about.fb.com/feed/"
+  },
+  {
+    "id": "mexico_news",
+    "name": "Mexico News Daily",
+    "owner": "mnd",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://mexiconewsdaily.com/feed/"
+  },
+  {
+    "id": "middleeasteye",
+    "name": "Middle East Eye",
+    "owner": "mee",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://www.middleeasteye.net/rss"
+  },
+  {
+    "id": "middleeasteye_x",
+    "name": "Asharq Al-Awsat",
+    "owner": "srmg",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://english.aawsat.com/feed"
+  },
+  {
+    "id": "mining",
+    "name": "Mining.com",
+    "owner": "glacier",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://www.mining.com/feed/"
+  },
+  {
+    "id": "mittr",
+    "name": "MIT Technology Review",
+    "owner": "mit",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.technologyreview.com/feed/"
+  },
+  {
+    "id": "moscowtimes",
+    "name": "The Moscow Times",
+    "owner": "moscowtimes",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.themoscowtimes.com/rss/news"
+  },
+  {
+    "id": "motley",
+    "name": "Motley Fool",
+    "owner": "fool",
+    "tier": 3,
+    "topic": "markets",
+    "url": "https://www.fool.com/feeds/index.aspx"
+  },
+  {
+    "id": "mw_bulletins",
+    "name": "MarketWatch",
+    "owner": "dowjones",
+    "tier": 2,
+    "topic": "markets",
+    "url": "https://feeds.content.dowjones.io/public/rss/mw_bulletins"
+  },
+  {
+    "id": "naked_cap",
+    "name": "Naked Capitalism",
+    "owner": "nakedcap",
+    "tier": 3,
+    "topic": "economy",
+    "url": "https://www.nakedcapitalism.com/feed"
+  },
+  {
+    "id": "nasa",
+    "name": "NASA",
+    "owner": "nasa",
+    "tier": 1,
+    "topic": "science_health",
+    "url": "https://www.nasa.gov/news-release/feed/"
+  },
+  {
+    "id": "nasdaq",
+    "name": "Nasdaq",
+    "owner": "nasdaq",
+    "tier": 2,
+    "topic": "markets",
+    "url": "https://www.nasdaq.com/feed/rssoutbound?category=Markets"
+  },
+  {
+    "id": "naturalgasintel",
+    "name": "Natural Gas Intelligence",
+    "owner": "ngi",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://www.naturalgasintel.com/feed/"
+  },
+  {
+    "id": "nature",
+    "name": "Nature",
+    "owner": "springer",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://www.nature.com/nature.rss"
+  },
+  {
+    "id": "nbc",
+    "name": "NBC News",
+    "owner": "comcast",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.nbcnews.com/nbcnews/public/news"
+  },
+  {
+    "id": "nbc_biz",
+    "name": "NBC News",
+    "owner": "comcast",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://feeds.nbcnews.com/nbcnews/public/business"
+  },
+  {
+    "id": "nbc_politics",
+    "name": "NBC News",
+    "owner": "comcast",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://feeds.nbcnews.com/nbcnews/public/politics"
+  },
+  {
+    "id": "nbc_world",
+    "name": "NBC News",
+    "owner": "comcast",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.nbcnews.com/nbcnews/public/world"
+  },
+  {
+    "id": "nber",
+    "name": "NBER (new papers)",
+    "owner": "nber",
+    "tier": 3,
+    "topic": "economy",
+    "url": "https://www.nber.org/rss/new.xml"
+  },
+  {
+    "id": "ndtv",
+    "name": "NDTV",
+    "owner": "ndtv",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.feedburner.com/ndtvnews-top-stories"
+  },
+  {
+    "id": "nejm",
+    "name": "NEJM",
+    "owner": "nejm",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://www.nejm.org/action/showFeed?jc=nejm&type=etoc&feed=rss"
+  },
+  {
+    "id": "newscientist",
+    "name": "New Scientist",
+    "owner": "newscientist",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://www.newscientist.com/feed/home/"
+  },
+  {
+    "id": "newsweek",
+    "name": "Newsweek",
+    "owner": "newsweek",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://www.newsweek.com/rss"
+  },
+  {
+    "id": "newyorker",
+    "name": "The New Yorker",
+    "owner": "conde",
+    "tier": 3,
+    "topic": "politics",
+    "url": "https://www.newyorker.com/feed/news"
+  },
+  {
+    "id": "nikkei",
+    "name": "Nikkei Asia",
+    "owner": "nikkei",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://asia.nikkei.com/rss/feed/nar"
+  },
+  {
+    "id": "noahpinion",
+    "name": "Noahpinion",
+    "owner": "noahpinion",
+    "tier": 3,
+    "topic": "economy",
+    "url": "https://www.noahpinion.blog/feed"
+  },
+  {
+    "id": "northernminer",
+    "name": "The Northern Miner",
+    "owner": "northernminer",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://www.northernminer.com/feed/"
+  },
+  {
+    "id": "nos",
+    "name": "NOS",
+    "owner": "npo",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.nos.nl/nosnieuwsalgemeen"
+  },
+  {
+    "id": "notesfrompoland",
+    "name": "Notes from Poland",
+    "owner": "nfp",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://notesfrompoland.com/feed/"
+  },
+  {
+    "id": "novaya",
+    "name": "Novaya Gazeta Europe",
+    "owner": "novaya",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://novayagazeta.eu/feed/rss"
+  },
+  {
+    "id": "npr_economy",
+    "name": "NPR",
+    "owner": "npr",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://feeds.npr.org/1017/rss.xml"
+  },
+  {
+    "id": "npr_health",
+    "name": "NPR",
+    "owner": "npr",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://feeds.npr.org/1128/rss.xml"
+  },
+  {
+    "id": "npr_politics",
+    "name": "NPR",
+    "owner": "npr",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://feeds.npr.org/1014/rss.xml"
+  },
+  {
+    "id": "npr_tech",
+    "name": "NPR",
+    "owner": "npr",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://feeds.npr.org/1019/rss.xml"
+  },
+  {
+    "id": "ntv_de",
+    "name": "n-tv",
+    "owner": "rtl",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.n-tv.de/rss"
+  },
+  {
+    "id": "nv",
+    "name": "NV",
+    "owner": "nv",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://nv.ua/ukr/rss/all.xml"
+  },
+  {
+    "id": "nvidia_news",
+    "name": "NVIDIA",
+    "owner": "nvidia",
+    "tier": 1,
+    "topic": "technology",
+    "url": "https://nvidianews.nvidia.com/releases.xml"
+  },
+  {
+    "id": "nyt_asia",
+    "name": "New York Times",
+    "owner": "nyt",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://rss.nytimes.com/services/xml/rss/nyt/AsiaPacific.xml"
+  },
+  {
+    "id": "nyt_dealbook",
+    "name": "New York Times",
+    "owner": "nyt",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://rss.nytimes.com/services/xml/rss/nyt/Dealbook.xml"
+  },
+  {
+    "id": "nyt_economy",
+    "name": "New York Times",
+    "owner": "nyt",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://rss.nytimes.com/services/xml/rss/nyt/Economy.xml"
+  },
+  {
+    "id": "nyt_energy",
+    "name": "New York Times",
+    "owner": "nyt",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://rss.nytimes.com/services/xml/rss/nyt/EnergyEnvironment.xml"
+  },
+  {
+    "id": "nyt_europe",
+    "name": "New York Times",
+    "owner": "nyt",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://rss.nytimes.com/services/xml/rss/nyt/Europe.xml"
+  },
+  {
+    "id": "nyt_health",
+    "name": "New York Times",
+    "owner": "nyt",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://rss.nytimes.com/services/xml/rss/nyt/Health.xml"
+  },
+  {
+    "id": "nyt_home",
+    "name": "New York Times",
+    "owner": "nyt",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
+  },
+  {
+    "id": "nyt_me",
+    "name": "New York Times",
+    "owner": "nyt",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://rss.nytimes.com/services/xml/rss/nyt/MiddleEast.xml"
+  },
+  {
+    "id": "nyt_politics",
+    "name": "New York Times",
+    "owner": "nyt",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://rss.nytimes.com/services/xml/rss/nyt/Politics.xml"
+  },
+  {
+    "id": "nyt_science",
+    "name": "New York Times",
+    "owner": "nyt",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://rss.nytimes.com/services/xml/rss/nyt/Science.xml"
+  },
+  {
+    "id": "nyt_tech",
+    "name": "New York Times",
+    "owner": "nyt",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml"
+  },
+  {
+    "id": "nyt_yourmoney",
+    "name": "New York Times",
+    "owner": "nyt",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://rss.nytimes.com/services/xml/rss/nyt/YourMoney.xml"
+  },
+  {
+    "id": "nzherald",
+    "name": "NZ Herald",
+    "owner": "nzme",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.nzherald.co.nz/arc/outboundfeeds/rss/curated/78/?outputType=xml&_website=nzh"
+  },
+  {
+    "id": "nzz",
+    "name": "Neue Zürcher Zeitung",
+    "owner": "nzz",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.nzz.ch/recent.rss"
+  },
+  {
+    "id": "oc_media",
+    "name": "OC Media",
+    "owner": "ocmedia",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://oc-media.org/feed/"
+  },
+  {
+    "id": "oilprice",
+    "name": "OilPrice.com",
+    "owner": "oilprice",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://oilprice.com/rss/main"
+  },
+  {
+    "id": "oilprice_x",
+    "name": "Hellenic Shipping News",
+    "owner": "hsn",
+    "tier": 3,
+    "topic": "energy",
+    "url": "https://www.hellenicshippingnews.com/feed/"
+  },
+  {
+    "id": "ons",
+    "name": "UK Office for National Statistics",
+    "owner": "ons",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://www.ons.gov.uk/releasecalendar?rss"
+  },
+  {
+    "id": "openai_blog",
+    "name": "OpenAI",
+    "owner": "openai",
+    "tier": 1,
+    "topic": "technology",
+    "url": "https://openai.com/news/rss.xml"
+  },
+  {
+    "id": "orf",
+    "name": "ORF",
+    "owner": "orf",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://rss.orf.at/news.xml"
+  },
+  {
+    "id": "pbs",
+    "name": "PBS NewsHour",
+    "owner": "pbs",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.pbs.org/newshour/feeds/rss/headlines"
+  },
+  {
+    "id": "pbs_economy",
+    "name": "PBS NewsHour",
+    "owner": "pbs",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.pbs.org/newshour/feeds/rss/economy"
+  },
+  {
+    "id": "pbs_politics",
+    "name": "PBS NewsHour",
+    "owner": "pbs",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://www.pbs.org/newshour/feeds/rss/politics"
+  },
+  {
+    "id": "pew",
+    "name": "Pew Research Center",
+    "owner": "pew",
+    "tier": 3,
+    "topic": "politics",
+    "url": "https://www.pewresearch.org/feed/"
+  },
+  {
+    "id": "physorg",
+    "name": "Phys.org",
+    "owner": "sciencex",
+    "tier": 3,
+    "topic": "science_health",
+    "url": "https://phys.org/rss-feed/"
+  },
+  {
+    "id": "piie",
+    "name": "PIIE",
+    "owner": "piie",
+    "tier": 3,
+    "topic": "economy",
+    "url": "https://www.piie.com/rss/update.xml"
+  },
+  {
+    "id": "politico",
+    "name": "Politico",
+    "owner": "axelspringer",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://rss.politico.com/politics-news.xml"
+  },
+  {
+    "id": "politico_energy",
+    "name": "Politico",
+    "owner": "axelspringer",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://rss.politico.com/energy.xml"
+  },
+  {
+    "id": "politico_eu",
+    "name": "Politico Europe",
+    "owner": "axelspringer",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://www.politico.eu/feed/"
+  },
+  {
+    "id": "politico_eu_energy",
+    "name": "Politico Europe",
+    "owner": "axelspringer",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://www.politico.eu/section/energy/feed/"
+  },
+  {
+    "id": "premiumtimes",
+    "name": "Premium Times",
+    "owner": "premiumtimes",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.premiumtimesng.com/feed"
+  },
+  {
+    "id": "prnewswire",
+    "name": "PR Newswire",
+    "owner": "cision",
+    "tier": 1,
+    "topic": "business",
+    "url": "https://www.prnewswire.com/rss/news-releases-list.rss"
+  },
+  {
+    "id": "propublica",
+    "name": "ProPublica",
+    "owner": "propublica",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://www.propublica.org/feeds/propublica/main"
+  },
+  {
+    "id": "protocol_semafor",
+    "name": "The Information",
+    "owner": "theinformation",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.theinformation.com/feed"
+  },
+  {
+    "id": "punchbowl",
+    "name": "Semafor",
+    "owner": "semafor",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.semafor.com/rss.xml"
+  },
+  {
+    "id": "pv_mag",
+    "name": "pv magazine",
+    "owner": "pvmag",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://www.pv-magazine.com/feed/"
+  },
+  {
+    "id": "quanta",
+    "name": "Quanta Magazine",
+    "owner": "simons",
+    "tier": 3,
+    "topic": "science_health",
+    "url": "https://www.quantamagazine.org/feed/"
+  },
+  {
+    "id": "qz",
+    "name": "Quartz",
+    "owner": "gozilla",
+    "tier": 3,
+    "topic": "business",
+    "url": "https://qz.com/rss"
+  },
+  {
+    "id": "radiosvoboda_ru",
+    "name": "Радио Свобода",
+    "owner": "rferl",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.svoboda.org/api/"
+  },
+  {
+    "id": "rand",
+    "name": "RAND",
+    "owner": "rand",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://www.rand.org/news.xml"
+  },
+  {
+    "id": "rbc_ua",
+    "name": "РБК-Україна",
+    "owner": "rbcua",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://www.rbc.ua/static/rss/all.ukr.rss.xml"
+  },
+  {
+    "id": "rbnz",
+    "name": "Reserve Bank of New Zealand",
+    "owner": "rbnz",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://www.rbnz.govt.nz/feeds/news"
+  },
+  {
+    "id": "reliefweb",
+    "name": "ReliefWeb (UN OCHA)",
+    "owner": "un",
+    "tier": 1,
+    "topic": "world",
+    "url": "https://reliefweb.int/updates/rss.xml"
+  },
+  {
+    "id": "repubblica",
+    "name": "la Repubblica",
+    "owner": "gedi",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.repubblica.it/rss/homepage/rss2.0.xml"
+  },
+  {
+    "id": "restofworld",
+    "name": "Rest of World",
+    "owner": "restofworld",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://restofworld.org/feed/latest/"
+  },
+  {
+    "id": "retaildive",
+    "name": "Retail Dive",
+    "owner": "industrydive",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.retaildive.com/feeds/news/"
+  },
+  {
+    "id": "rferl_ua",
+    "name": "Радіо Свобода",
+    "owner": "rferl",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://www.radiosvoboda.org/api/zrqiteuuir"
+  },
+  {
+    "id": "rfi",
+    "name": "RFI",
+    "owner": "fmm",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.rfi.fr/en/rss"
+  },
+  {
+    "id": "rfi_ru",
+    "name": "RFI (рус.)",
+    "owner": "fmm",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.rfi.fr/ru/rss"
+  },
+  {
+    "id": "rigzone",
+    "name": "Rigzone",
+    "owner": "rigzone",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://www.rigzone.com/news/rss/rigzone_latest.aspx"
+  },
+  {
+    "id": "riksbank",
+    "name": "Sveriges Riksbank",
+    "owner": "riksbank",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://www.riksbank.se/en-gb/rss/press-releases/"
+  },
+  {
+    "id": "riotimes",
+    "name": "Rio Times",
+    "owner": "riotimes",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://www.riotimesonline.com/feed/"
+  },
+  {
+    "id": "rnz",
+    "name": "RNZ",
+    "owner": "rnz",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.rnz.co.nz/rss/world.xml"
+  },
+  {
+    "id": "rollcall",
+    "name": "Roll Call",
+    "owner": "fiscalnote",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://rollcall.com/feed/"
+  },
+  {
+    "id": "rte",
+    "name": "RTÉ News",
+    "owner": "rte",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.rte.ie/feeds/rss/?index=/news/"
+  },
+  {
+    "id": "sa_news",
+    "name": "Seeking Alpha",
+    "owner": "seekingalpha",
+    "tier": 3,
+    "topic": "markets",
+    "url": "https://seekingalpha.com/feed.xml"
+  },
+  {
+    "id": "sciencedaily",
+    "name": "ScienceDaily",
+    "owner": "sciencedaily",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://www.sciencedaily.com/rss/top/science.xml"
+  },
+  {
+    "id": "sciencemag",
+    "name": "Science",
+    "owner": "aaas",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://www.science.org/rss/news_current.xml"
+  },
+  {
+    "id": "sciencenews",
+    "name": "Science News",
+    "owner": "sfs",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://www.sciencenews.org/feed"
+  },
+  {
+    "id": "scientificam",
+    "name": "Scientific American",
+    "owner": "springer",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "http://rss.sciam.com/ScientificAmerican-Global"
+  },
+  {
+    "id": "scmp",
+    "name": "South China Morning Post",
+    "owner": "alibaba",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.scmp.com/rss/91/feed"
+  },
+  {
+    "id": "scmp_asia",
+    "name": "South China Morning Post",
+    "owner": "alibaba",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.scmp.com/rss/3/feed"
+  },
+  {
+    "id": "scmp_biz",
+    "name": "South China Morning Post",
+    "owner": "alibaba",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.scmp.com/rss/92/feed"
+  },
+  {
+    "id": "scmp_china",
+    "name": "South China Morning Post",
+    "owner": "alibaba",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.scmp.com/rss/4/feed"
+  },
+  {
+    "id": "scmp_economy",
+    "name": "South China Morning Post",
+    "owner": "alibaba",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.scmp.com/rss/318421/feed"
+  },
+  {
+    "id": "scmp_tech",
+    "name": "South China Morning Post",
+    "owner": "alibaba",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.scmp.com/rss/36/feed"
+  },
+  {
+    "id": "scotusblog",
+    "name": "SCOTUSblog",
+    "owner": "scotusblog",
+    "tier": 3,
+    "topic": "politics",
+    "url": "https://www.scotusblog.com/feed/"
+  },
+  {
+    "id": "securityweek",
+    "name": "SecurityWeek",
+    "owner": "wired_biz_media",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.securityweek.com/feed/"
+  },
+  {
+    "id": "seekingalpha",
+    "name": "Seeking Alpha",
+    "owner": "seekingalpha",
+    "tier": 3,
+    "topic": "markets",
+    "url": "https://seekingalpha.com/market_currents.xml"
+  },
+  {
+    "id": "servethehome",
+    "name": "ServeTheHome",
+    "owner": "sth",
+    "tier": 3,
+    "topic": "technology",
+    "url": "https://www.servethehome.com/feed/"
+  },
+  {
+    "id": "siliconangle",
+    "name": "SiliconANGLE",
+    "owner": "siliconangle",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://siliconangle.com/feed/"
+  },
+  {
+    "id": "sixthtone",
+    "name": "Sixth Tone",
+    "owner": "sixthtone",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://www.sixthtone.com/rss"
+  },
+  {
+    "id": "sky",
+    "name": "Sky News",
+    "owner": "comcast",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.skynews.com/feeds/rss/world.xml"
+  },
+  {
+    "id": "sky_biz",
+    "name": "Sky News",
+    "owner": "comcast",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://feeds.skynews.com/feeds/rss/business.xml"
+  },
+  {
+    "id": "skynews_us",
+    "name": "Sky News",
+    "owner": "comcast",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.skynews.com/feeds/rss/us.xml"
+  },
+  {
+    "id": "smh",
+    "name": "Sydney Morning Herald",
+    "owner": "nine",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.smh.com.au/rss/feed.xml"
+  },
+  {
+    "id": "snb",
+    "name": "Swiss National Bank",
+    "owner": "snb",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://www.snb.ch/public/en/rss/pressrel"
+  },
+  {
+    "id": "space",
+    "name": "Space.com",
+    "owner": "future",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://www.space.com/feeds/all"
+  },
+  {
+    "id": "spacenews",
+    "name": "SpaceNews",
+    "owner": "spacenews",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://spacenews.com/feed/"
+  },
+  {
+    "id": "spiegel",
+    "name": "Der Spiegel International",
+    "owner": "spiegel",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.spiegel.de/international/index.rss"
+  },
+  {
+    "id": "splash247",
+    "name": "Splash247 (shipping)",
+    "owner": "splash",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://splash247.com/feed/"
+  },
+  {
+    "id": "state_dept",
+    "name": "U.S. State Department",
+    "owner": "statedept",
+    "tier": 1,
+    "topic": "world",
+    "url": "https://www.state.gov/rss-feed/press-releases/feed/"
+  },
+  {
+    "id": "statnews",
+    "name": "STAT News",
+    "owner": "boston_globe",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://www.statnews.com/feed/"
+  },
+  {
+    "id": "statnews_biotech",
+    "name": "STAT",
+    "owner": "bostonglobe",
+    "tier": 2,
+    "topic": "science_health",
+    "url": "https://www.statnews.com/category/biotech/feed/"
+  },
+  {
+    "id": "stimson",
+    "name": "Stimson Center",
+    "owner": "stimson",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://www.stimson.org/feed/"
+  },
+  {
+    "id": "straits",
+    "name": "The Straits Times",
+    "owner": "sph",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.straitstimes.com/news/world/rss.xml"
+  },
+  {
+    "id": "straitstimes_asia",
+    "name": "The Straits Times",
+    "owner": "sph",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.straitstimes.com/news/asia/rss.xml"
+  },
+  {
+    "id": "straitstimes_biz",
+    "name": "The Straits Times",
+    "owner": "sph",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.straitstimes.com/news/business/rss.xml"
+  },
+  {
+    "id": "supplychaindive",
+    "name": "Supply Chain Dive",
+    "owner": "industrydive",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.supplychaindive.com/feeds/news/"
+  },
+  {
+    "id": "sz",
+    "name": "Süddeutsche Zeitung",
+    "owner": "sz",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://rss.sueddeutsche.de/rss/Topthemen"
+  },
+  {
+    "id": "tagesschau",
+    "name": "Tagesschau (ARD)",
+    "owner": "ard",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.tagesschau.de/xml/rss2/"
+  },
+  {
+    "id": "taipeitimes",
+    "name": "Taipei Times",
+    "owner": "libertytimes",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.taipeitimes.com/xml/index.rss"
+  },
+  {
+    "id": "tax_foundation",
+    "name": "Tax Foundation",
+    "owner": "taxfoundation",
+    "tier": 3,
+    "topic": "economy",
+    "url": "https://taxfoundation.org/feed/"
+  },
+  {
+    "id": "techcrunch_ai",
+    "name": "TechCrunch",
+    "owner": "yahoo_tc",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://techcrunch.com/category/artificial-intelligence/feed/"
+  },
+  {
+    "id": "techcrunch_ventures",
+    "name": "TechCrunch",
+    "owner": "techcrunch",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://techcrunch.com/category/venture/feed/"
+  },
+  {
+    "id": "techmeme",
+    "name": "Techmeme",
+    "owner": "techmeme",
+    "tier": 3,
+    "topic": "technology",
+    "url": "https://www.techmeme.com/feed.xml"
+  },
+  {
+    "id": "techradar",
+    "name": "TechRadar",
+    "owner": "future",
+    "tier": 3,
+    "topic": "technology",
+    "url": "https://www.techradar.com/rss"
+  },
+  {
+    "id": "theatlantic",
+    "name": "The Atlantic",
+    "owner": "atlantic",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://www.theatlantic.com/feed/all/"
+  },
+  {
+    "id": "theblock",
+    "name": "The Block",
+    "owner": "theblock",
+    "tier": 2,
+    "topic": "crypto",
+    "url": "https://www.theblock.co/rss.xml"
+  },
+  {
+    "id": "thedefiant",
+    "name": "The Defiant",
+    "owner": "defiant",
+    "tier": 3,
+    "topic": "crypto",
+    "url": "https://thedefiant.io/feed"
+  },
+  {
+    "id": "thefp",
+    "name": "The Dispatch",
+    "owner": "dispatch",
+    "tier": 3,
+    "topic": "politics",
+    "url": "https://thedispatch.com/feed/"
+  },
+  {
+    "id": "thehill",
+    "name": "The Hill",
+    "owner": "nexstar",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://thehill.com/news/feed/"
+  },
+  {
+    "id": "thehill_defense",
+    "name": "The Hill",
+    "owner": "nexstar",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://thehill.com/policy/defense/feed/"
+  },
+  {
+    "id": "thehill_energy",
+    "name": "The Hill",
+    "owner": "nexstar",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://thehill.com/policy/energy-environment/feed/"
+  },
+  {
+    "id": "thehill_tech",
+    "name": "The Hill",
+    "owner": "nexstar",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://thehill.com/policy/technology/feed/"
+  },
+  {
+    "id": "thehindu",
+    "name": "The Hindu",
+    "owner": "thehindu",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.thehindu.com/news/international/feeder/default.rss"
+  },
+  {
+    "id": "thehindu_biz",
+    "name": "The Hindu",
+    "owner": "thehindu",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.thehindu.com/business/feeder/default.rss"
+  },
+  {
+    "id": "theins",
+    "name": "The Insider",
+    "owner": "theins",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://theins.ru/feed"
+  },
+  {
+    "id": "theloadstar",
+    "name": "The Loadstar",
+    "owner": "loadstar",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://theloadstar.com/feed/"
+  },
+  {
+    "id": "thelocal_fr",
+    "name": "The Local France",
+    "owner": "thelocal",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://www.thelocal.fr/feeds/rss.php"
+  },
+  {
+    "id": "thelocal_se",
+    "name": "The Local Sweden",
+    "owner": "thelocal",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://www.thelocal.se/feeds/rss.php"
+  },
+  {
+    "id": "thenational",
+    "name": "The National (UAE)",
+    "owner": "thenational",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml"
+  },
+  {
+    "id": "therecord",
+    "name": "The Record",
+    "owner": "recordedfuture",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://therecord.media/feed"
+  },
+  {
+    "id": "theregister",
+    "name": "The Register",
+    "owner": "situation",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.theregister.com/headlines.atom"
+  },
+  {
+    "id": "thisismoney",
+    "name": "This is Money",
+    "owner": "dmgt",
+    "tier": 3,
+    "topic": "markets",
+    "url": "https://www.thisismoney.co.uk/money/markets/index.rss"
+  },
+  {
+    "id": "time",
+    "name": "TIME",
+    "owner": "time",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://time.com/feed/"
+  },
+  {
+    "id": "time_biz",
+    "name": "TIME",
+    "owner": "time",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://time.com/business/feed/"
+  },
+  {
+    "id": "tnw",
+    "name": "The Next Web",
+    "owner": "tnw",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://thenextweb.com/feed"
+  },
+  {
+    "id": "toi",
+    "name": "Times of India",
+    "owner": "bccl",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://timesofindia.indiatimes.com/rssfeeds/296589292.cms"
+  },
+  {
+    "id": "toi_biz",
+    "name": "Times of India",
+    "owner": "bennett",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://timesofindia.indiatimes.com/rssfeeds/1898055.cms"
+  },
+  {
+    "id": "toi_il",
+    "name": "Times of Israel",
+    "owner": "timesofisrael",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.timesofisrael.com/feed/"
+  },
+  {
+    "id": "tomsguide",
+    "name": "Tom's Guide",
+    "owner": "future",
+    "tier": 3,
+    "topic": "technology",
+    "url": "https://www.tomsguide.com/feeds/all"
+  },
+  {
+    "id": "tsn",
+    "name": "ТСН",
+    "owner": "1plus1",
+    "tier": 3,
+    "topic": "ukraine",
+    "url": "https://tsn.ua/rss/full.rss"
+  },
+  {
+    "id": "tvrain",
+    "name": "Телеканал Дождь",
+    "owner": "tvrain",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://tvrain.tv/export/rss/all.xml"
+  },
+  {
+    "id": "ukrainealert",
+    "name": "Atlantic Council UkraineAlert",
+    "owner": "atlanticcouncil",
+    "tier": 3,
+    "topic": "ukraine",
+    "url": "https://www.atlanticcouncil.org/category/blogs/ukrainealert/feed/"
+  },
+  {
+    "id": "ukrinform_econ",
+    "name": "Укрінформ",
+    "owner": "ukrinform",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.ukrinform.ua/rss/rubric-economy"
+  },
+  {
+    "id": "ukrinform_en",
+    "name": "Ukrinform",
+    "owner": "ukrinform",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://www.ukrinform.net/rss/block-lastnews"
+  },
+  {
+    "id": "ukrinform_en_econ",
+    "name": "Ukrinform",
+    "owner": "ukrinform",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://www.ukrinform.net/rss/rubric-economy"
+  },
+  {
+    "id": "ukrinform_en_war",
+    "name": "Ukrinform",
+    "owner": "ukrinform",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://www.ukrinform.net/rss/rubric-ato"
+  },
+  {
+    "id": "ukrinform_world",
+    "name": "Укрінформ",
+    "owner": "ukrinform",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.ukrinform.ua/rss/rubric-world"
+  },
+  {
+    "id": "un_econ",
+    "name": "UN News",
+    "owner": "un",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://news.un.org/feed/subscribe/en/news/topic/economic-development/feed/rss.xml"
+  },
+  {
+    "id": "un_news",
+    "name": "UN News",
+    "owner": "un",
+    "tier": 1,
+    "topic": "world",
+    "url": "https://news.un.org/feed/subscribe/en/news/all/rss.xml"
+  },
+  {
+    "id": "unchained",
+    "name": "Unchained",
+    "owner": "unchained",
+    "tier": 3,
+    "topic": "crypto",
+    "url": "https://unchainedcrypto.com/feed/"
+  },
+  {
+    "id": "unian",
+    "name": "УНІАН",
+    "owner": "unian",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://rss.unian.net/site/news_ukr.rss"
+  },
+  {
+    "id": "unn",
+    "name": "УНН",
+    "owner": "unn",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://www.unn.ua/rss/news_uk.xml"
+  },
+  {
+    "id": "up_en",
+    "name": "Ukrainska Pravda (English)",
+    "owner": "up",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://www.pravda.com.ua/eng/rss/"
+  },
+  {
+    "id": "upi",
+    "name": "UPI",
+    "owner": "upi",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://rss.upi.com/news/top_news.rss"
+  },
+  {
+    "id": "usgs_quakes",
+    "name": "USGS Earthquakes (M4.5+)",
+    "owner": "usgs",
+    "tier": 1,
+    "topic": "world",
+    "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.atom"
+  },
+  {
+    "id": "utilitydive",
+    "name": "Utility Dive",
+    "owner": "industrydive",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://www.utilitydive.com/feeds/news/"
+  },
+  {
+    "id": "valor",
+    "name": "Valor Econômico",
+    "owner": "globo",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://valor.globo.com/rss/valor"
+  },
+  {
+    "id": "verge_tech",
+    "name": "The Verge",
+    "owner": "voxmedia",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.theverge.com/rss/tech/index.xml"
+  },
+  {
+    "id": "vnexpress",
+    "name": "VnExpress International",
+    "owner": "fpt",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://e.vnexpress.net/rss/news.rss"
+  },
+  {
+    "id": "vox",
+    "name": "Vox",
+    "owner": "voxmedia",
+    "tier": 3,
+    "topic": "politics",
+    "url": "https://www.vox.com/rss/index.xml"
+  },
+  {
+    "id": "voxeu",
+    "name": "CEPR VoxEU",
+    "owner": "cepr",
+    "tier": 3,
+    "topic": "economy",
+    "url": "https://cepr.org/rss/vox-content"
+  },
+  {
+    "id": "wapo_biz",
+    "name": "Washington Post",
+    "owner": "wapo",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://feeds.washingtonpost.com/rss/business"
+  },
+  {
+    "id": "wapo_pol",
+    "name": "Washington Post",
+    "owner": "wapo",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://feeds.washingtonpost.com/rss/politics"
+  },
+  {
+    "id": "wapo_tech",
+    "name": "Washington Post",
+    "owner": "wapo",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://feeds.washingtonpost.com/rss/business/technology"
+  },
+  {
+    "id": "wapo_world",
+    "name": "Washington Post",
+    "owner": "wapo",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.washingtonpost.com/rss/world"
+  },
+  {
+    "id": "warontherocks",
+    "name": "War on the Rocks",
+    "owner": "wotr",
+    "tier": 3,
+    "topic": "world",
+    "url": "https://warontherocks.com/feed/"
+  },
+  {
+    "id": "welt",
+    "name": "Die Welt",
+    "owner": "axelspringer",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://www.welt.de/feeds/latest.rss"
+  },
+  {
+    "id": "whitehouse",
+    "name": "The White House",
+    "owner": "whitehouse",
+    "tier": 1,
+    "topic": "politics",
+    "url": "https://www.whitehouse.gov/news/feed/"
+  },
+  {
+    "id": "wired",
+    "name": "Wired",
+    "owner": "conde",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.wired.com/feed/rss"
+  },
+  {
+    "id": "wired_biz",
+    "name": "WIRED",
+    "owner": "conde",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://www.wired.com/feed/category/business/latest/rss"
+  },
+  {
+    "id": "wiwo",
+    "name": "WirtschaftsWoche",
+    "owner": "handelsblatt",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://www.wiwo.de/contentexport/feed/rss/schlagzeilen"
+  },
+  {
+    "id": "wolfstreet",
+    "name": "Wolf Street",
+    "owner": "wolfstreet",
+    "tier": 3,
+    "topic": "economy",
+    "url": "https://wolfstreet.com/feed/"
+  },
+  {
+    "id": "world_nuclear",
+    "name": "World Nuclear News",
+    "owner": "wna",
+    "tier": 2,
+    "topic": "energy",
+    "url": "https://www.world-nuclear-news.org/rss"
+  },
+  {
+    "id": "wsj_business",
+    "name": "Wall Street Journal",
+    "owner": "dowjones",
+    "tier": 2,
+    "topic": "business",
+    "url": "https://feeds.content.dowjones.io/public/rss/WSJcomUSBusiness"
+  },
+  {
+    "id": "wsj_economy",
+    "name": "Wall Street Journal",
+    "owner": "dowjones",
+    "tier": 2,
+    "topic": "economy",
+    "url": "https://feeds.content.dowjones.io/public/rss/socialeconomyfeed"
+  },
+  {
+    "id": "wsj_politics",
+    "name": "Wall Street Journal",
+    "owner": "dowjones",
+    "tier": 2,
+    "topic": "politics",
+    "url": "https://feeds.content.dowjones.io/public/rss/socialpoliticsfeed"
+  },
+  {
+    "id": "wsj_tech",
+    "name": "Wall Street Journal",
+    "owner": "dowjones",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://feeds.content.dowjones.io/public/rss/RSSWSJD"
+  },
+  {
+    "id": "wto",
+    "name": "WTO",
+    "owner": "wto",
+    "tier": 1,
+    "topic": "economy",
+    "url": "https://www.wto.org/library/rss/latest_news_e.xml"
+  },
+  {
+    "id": "yle",
+    "name": "Yle News",
+    "owner": "yle",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://feeds.yle.fi/uutiset/v1/recent.rss?publisherIds=YLE_NEWS"
+  },
+  {
+    "id": "yonhap",
+    "name": "Yonhap",
+    "owner": "yonhap",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://en.yna.co.kr/RSS/news.xml"
+  },
+  {
+    "id": "zdnet",
+    "name": "ZDNET",
+    "owner": "ziff",
+    "tier": 2,
+    "topic": "technology",
+    "url": "https://www.zdnet.com/news/rss.xml"
+  },
+  {
+    "id": "zeit",
+    "name": "Die Zeit",
+    "owner": "zeit",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://newsfeed.zeit.de/index"
+  },
+  {
+    "id": "zerkalo_by",
+    "name": "Зеркало (Беларусь)",
+    "owner": "zerkalo",
+    "tier": 2,
+    "topic": "world",
+    "url": "https://news.zerkalo.io/rss/all.rss"
+  },
+  {
+    "id": "zerohedge",
+    "name": "ZeroHedge",
+    "owner": "zerohedge",
+    "tier": 3,
+    "topic": "markets",
+    "url": "https://cms.zerohedge.com/fullrss2.xml"
+  },
+  {
+    "id": "zn",
+    "name": "Дзеркало тижня",
+    "owner": "zn",
+    "tier": 2,
+    "topic": "ukraine",
+    "url": "https://zn.ua/rss/full.rss"
+  }
+]
