@@ -323,6 +323,11 @@ impl Rates {
         self.inner.lock().unwrap().0.clone()
     }
 
+    #[cfg(test)]
+    pub fn set(&self, r: HashMap<String, f64>) {
+        self.inner.lock().unwrap().0 = r;
+    }
+
     pub fn date(&self) -> Option<String> {
         self.inner.lock().unwrap().2.clone()
     }

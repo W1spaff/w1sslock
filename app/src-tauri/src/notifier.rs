@@ -238,7 +238,7 @@ impl Notifier {
         Value::Object(results)
     }
 
-    fn retry_failed(&self) {
+    pub(crate) fn retry_failed(&self) {
         let due: Vec<Value> = self.store.with(|s| {
             let list = std::mem::take(arr_mut(notify(s), "retry"));
             let (ready, later): (Vec<Value>, Vec<Value>) = list.into_iter().partition(|r| parse_time(&r.s("due")).map(|t| t <= now()).unwrap_or(true));

@@ -27,6 +27,10 @@ mod shadow;
 mod store;
 mod strategies;
 mod terminal;
+#[cfg(test)]
+mod testkit;
+#[cfg(test)]
+mod port_tests;
 mod tls;
 mod trader;
 mod translator;

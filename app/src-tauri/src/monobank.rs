@@ -46,6 +46,11 @@ impl Monobank {
         }
     }
 
+    #[cfg(test)]
+    pub fn unthrottle(&self) {
+        *self.last_call.lock().unwrap() = 0;
+    }
+
     pub fn reset(&self) {
         self.store.with(|s| s["finance"]["mono"] = json!({}));
     }

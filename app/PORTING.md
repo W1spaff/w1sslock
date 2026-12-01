@@ -31,29 +31,43 @@ Goal: native macOS app (W1ssLock.app), double-click to open, no terminal/server.
 | util.rb | util.rs | ✓ |
 | i18n.rb | i18n.rs (+assets/en_text.json) | ✓ |
 | store.rb | store.rs (+keychain.rs, migration) | ✓ |
-| server.rb (router, payloads) | api.rs, app.rs | |
-| news.rb | news.rs (assets/sources.json) | |
-| analyzer.rb | analyzer.rs (assets/universe.json) | |
-| verifier.rb | verifier.rs | |
-| llm.rb, claude.rb | llm.rs | |
-| translator.rb | translator.rs | |
-| reader.rb | reader.rs | |
-| market.rb | market.rs | |
-| trader.rb (Learner, Trader) | trader.rs | |
-| shadow.rb | shadow.rs | |
-| terminal.rb | terminal.rs | |
-| feed.rb | feed.rs | |
-| broker.rb | broker.rs | |
-| notifier.rb | notifier.rs | |
-| finance.rb (Finance, Rates) | finance.rs | |
-| monobank.rb | monobank.rs | |
-| importer.rb | importer.rs | |
-| fin_assistant.rb | fin_assistant.rs | |
-| research.rb | research.rs | |
-| ledger.rb | ledger.rs | |
-| learnlog.rb | learnlog.rs | |
-| strategies.rb (Strategies, ManualAssets) | strategies.rs | |
-| auth.rb | auth.rs | |
-| tls.rb | tls.rs | |
-| LAN server (server.rb bottom) | lan.rs | |
-| test/*.rb | tests in each module (`cargo test`) | |
+| server.rb (router, payloads) | api.rs, app.rs | ✓ |
+| news.rb | news.rs (assets/sources.json) | ✓ |
+| analyzer.rb | analyzer.rs (assets/universe.json) | ✓ |
+| verifier.rb | verifier.rs | ✓ |
+| llm.rb, claude.rb | llm.rs | ✓ |
+| translator.rb | translator.rs | ✓ |
+| reader.rb | reader.rs | ✓ |
+| market.rb | market.rs | ✓ |
+| trader.rb (Learner, Trader) | trader.rs | ✓ |
+| shadow.rb | shadow.rs | ✓ |
+| terminal.rb | terminal.rs | ✓ |
+| feed.rb | feed.rs | ✓ |
+| broker.rb | broker.rs | ✓ |
+| notifier.rb | notifier.rs | ✓ |
+| finance.rb (Finance, Rates) | finance.rs | ✓ |
+| monobank.rb | monobank.rs | ✓ |
+| importer.rb | importer.rs | ✓ |
+| fin_assistant.rb | fin_assistant.rs | ✓ |
+| research.rb | research.rs | ✓ |
+| ledger.rb | ledger.rs | ✓ |
+| learnlog.rb | learnlog.rs | ✓ |
+| strategies.rb (Strategies, ManualAssets) | strategies.rs | ✓ |
+| auth.rb | auth.rs | ✓ |
+| tls.rb | tls.rs | ✓ |
+| LAN server (server.rb bottom) | lan.rs | ✓ |
+| test/*.rb | tests in each module (`cargo test`) | ✓ |
+
+## Tests ported
+finance_test (monobank fake, subscriptions, budgets, CSV/XLSX import), strategies_test, notify_test (channels, chat id,
+delivery log, retry), auth, broker, terminal, analyzer signal rules, news parsing, Ruby-compatible date parsing.
+Not ported as separate tests yet: learning_test (shadow tests, research reader), pipeline/ai_pass/books/i18n/http.
+The network is faked through `util::FAKE_HTTP` (see `src/testkit.rs`); notifications use `Notifier.fake`.
+
+## Bundle and install
+```bash
+cargo build --release --features custom-protocol
+# W1ssLock.app/Contents/{MacOS/w1sslock, Info.plist, Resources/icon.icns}; then: codesign --force --deep -s - W1ssLock.app
+ditto target/release/bundle/W1ssLock.app /Applications/W1ssLock.app
+```
+Switch-over (done 2026-12-01): the Ruby LaunchAgent was stopped and moved to `data/old-launchagent/`; Ollama's agent stays.

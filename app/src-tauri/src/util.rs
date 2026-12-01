@@ -70,7 +70,19 @@ fn client(follow: bool, timeout: u64) -> reqwest::blocking::Client {
 
 /// GET follows up to 5 redirects (a 304 is an answer, not a redirect); POST never follows.
 /// Never fails for HTTP errors; Err only for network errors.
+/// Tests answer HTTP calls with a fake: Some((status, body)) replaces the network call, None lets it through
+#[cfg(test)]
+pub type FakeHttp = fn(&str, &[(&str, String)]) -> Option<(u16, String)>;
+#[cfg(test)]
+pub static FAKE_HTTP: Mutex<Option<FakeHttp>> = Mutex::new(None);
+
 pub fn http(method: &str, url: &str, headers: &[(&str, String)], body: Option<String>, timeout: u64) -> Result<HttpResp, String> {
+    #[cfg(test)]
+    if let Some(f) = *FAKE_HTTP.lock().unwrap() {
+        if let Some((code, text)) = f(url, headers) {
+            return Ok(HttpResp { code, text, headers: HashMap::new() });
+        }
+    }
     let post = method.eq_ignore_ascii_case("POST");
     let c = client(!post, timeout);
     let mut req = if post { c.post(url) } else { c.get(url) };
