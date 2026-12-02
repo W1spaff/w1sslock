@@ -1,6 +1,7 @@
 //! Shadow tests and experiments: every news signal is checked on real prices without money.
 //! Price at the news, path every 3 minutes for an hour, results at 5/15/30/60 min after costs, with conditions.
-//! 48 exit strategies with 95 % confidence intervals; only a strategy whose whole interval is above zero is "proven".
+//! 48 exit strategies, one result per news story. "Proven" = picked on older stories with an interval corrected for
+//! testing 48 strategies at once, then still positive on newer stories it was not picked on.
 use crate::market::Prices;
 use crate::store::Store;
 use crate::terminal::Terminal;
@@ -20,6 +21,7 @@ const KEEP_SAMPLES: usize = 3000;
 const HOLDS: [i64; 4] = [5, 15, 30, 60];
 const TPS: [Option<f64>; 4] = [None, Some(0.5), Some(1.0), Some(1.5)];
 const SLS: [Option<f64>; 3] = [None, Some(0.5), Some(1.0)];
+const STRICT_Z: f64 = 3.3; // 95 % split over the 48 strategies (Bonferroni, two-sided)
 
 pub struct Shadow {
     store: Arc<Store>,
@@ -39,13 +41,75 @@ pub fn agg(rows: &[&Value]) -> Value {
 }
 
 pub fn stats(rets: &[f64]) -> Value {
+    stats_z(rets, 1.96)
+}
+
+/// One net result per news story: tickers from one headline move together, so counting them separately fakes certainty.
+fn per_story(rows: &[&Value], hold: i64, tp: Option<f64>, sl: Option<f64>, cost: &dyn Fn(&Value) -> f64) -> Vec<f64> {
+    let mut g: BTreeMap<String, (f64, f64)> = BTreeMap::new();
+    for x in rows {
+        let key = if x.s("story").is_empty() { x.s("id") } else { x.s("story") };
+        let e = g.entry(key).or_default();
+        e.0 += Shadow::simulate(x, hold, tp, sl, cost(x));
+        e.1 += 1.0;
+    }
+    g.into_values().map(|(sum, n)| sum / n).collect()
+}
+
+/// All 48 exit strategies, judged with the strict interval, best first.
+fn grid(rows: &[&Value], cost: &dyn Fn(&Value) -> f64) -> Vec<Value> {
+    let mut out: Vec<Value> = vec![];
+    for hold in HOLDS {
+        for tp in TPS {
+            for sl in SLS {
+                let mut st = stats_z(&per_story(rows, hold, tp, sl, cost), STRICT_Z);
+                st["hold"] = json!(hold);
+                st["tp"] = opt(tp);
+                st["sl"] = opt(sl);
+                out.push(st);
+            }
+        }
+    }
+    out.sort_by(|a, b| {
+        let ka = (if a.i("n") >= MIN_SAMPLES { 0 } else { 1 }, -a.f("mean"));
+        let kb = (if b.i("n") >= MIN_SAMPLES { 0 } else { 1 }, -b.f("mean"));
+        ka.partial_cmp(&kb).unwrap_or(std::cmp::Ordering::Equal)
+    });
+    out
+}
+
+/// Picks a strategy on the older stories, then requires it to stay positive on the newer ones it was not picked on.
+fn pick_proven(rows: &[Value], cost: &dyn Fn(&Value) -> f64) -> Option<Value> {
+    let story = |x: &Value| if x.s("story").is_empty() { x.s("id") } else { x.s("story") };
+    let mut order: Vec<String> = vec![];
+    for x in rows {
+        let k = story(x);
+        if !order.contains(&k) {
+            order.push(k);
+        }
+    }
+    let newer: std::collections::HashSet<&String> = order[order.len() - order.len() / 3..].iter().collect();
+    let (test, train): (Vec<&Value>, Vec<&Value>) = rows.iter().partition(|x| newer.contains(&story(x)));
+    let best = grid(&train, cost).into_iter().find(|x| x.i("n") >= PROVEN_SAMPLES && x.f("lo") > 0.0)?;
+    let held = per_story(&test, best.i("hold"), best["tp"].as_f64(), best["sl"].as_f64(), cost);
+    let held_mean = held.iter().sum::<f64>() / held.len().max(1) as f64;
+    if (held.len() as i64) < MIN_SAMPLES || held_mean <= 0.0 {
+        return None;
+    }
+    let mut s = slice(&best, &["hold", "tp", "sl", "mean", "n", "lo", "hi"]);
+    s["holdout_n"] = json!(held.len());
+    s["holdout_mean"] = json!(round(held_mean, 3));
+    Some(s)
+}
+
+fn stats_z(rets: &[f64], z: f64) -> Value {
     let n = rets.len();
     if n == 0 {
         return json!({ "n": 0, "mean": 0.0, "lo": 0.0, "hi": 0.0, "win_rate": null, "significant": false });
     }
     let mean = rets.iter().sum::<f64>() / n as f64;
     let sd = if n > 1 { (rets.iter().map(|r| (r - mean).powi(2)).sum::<f64>() / (n as f64 - 1.0)).sqrt() } else { 0.0 };
-    let half = if n > 1 { 1.96 * sd / (n as f64).sqrt() } else { f64::INFINITY };
+    let half = if n > 1 { z * sd / (n as f64).sqrt() } else { f64::INFINITY };
     let (lo, hi) = (mean - half, mean + half);
     json!({ "n": n, "mean": round(mean, 3), "lo": if lo.is_finite() { round(lo, 3) } else { -99.0 }, "hi": if hi.is_finite() { round(hi, 3) } else { 99.0 },
             "win_rate": round(rets.iter().filter(|r| **r > 0.0).count() as f64 * 100.0 / n as f64, 1),
@@ -298,10 +362,8 @@ impl Shadow {
     pub fn best_strategy(&self, event: &str) -> Option<Value> {
         let mut f = Map::new();
         f.insert("event".into(), json!(event));
-        self.strategies(&Value::Object(f))
-            .into_iter()
-            .find(|x| x.i("n") >= PROVEN_SAMPLES && x.f("lo") > 0.0)
-            .map(|s| slice(&s, &["hold", "tp", "sl", "mean", "n", "lo", "hi"]))
+        let cfg = self.store.config();
+        pick_proven(&self.complete(&Value::Object(f)), &|x: &Value| 2.0 * cost_pct(&x.s("ticker"), &cfg))
     }
 
     // ---------------------------------------------------------------- experiments
@@ -346,32 +408,17 @@ impl Shadow {
         path.iter().filter(|p| num(&p[0]) <= hold as f64 + 0.5).last().map(|p| num(&p[1])).unwrap_or(0.0) - cost
     }
 
-    pub fn strategies(&self, f: &Value) -> Vec<Value> {
-        let cfg = self.store.config();
-        let rows: Vec<Value> = self
-            .samples(f)
+    fn complete(&self, f: &Value) -> Vec<Value> {
+        self.samples(f)
             .into_iter()
             .filter(|x| !x.arr("path").is_empty() && x.get("out").and_then(|o| o.as_object()).map(|o| o.len()).unwrap_or(0) == HORIZONS.len())
-            .collect();
-        let mut out: Vec<Value> = vec![];
-        for hold in HOLDS {
-            for tp in TPS {
-                for sl in SLS {
-                    let rets: Vec<f64> = rows.iter().map(|x| Self::simulate(x, hold, tp, sl, 2.0 * cost_pct(&x.s("ticker"), &cfg))).collect();
-                    let mut st = stats(&rets);
-                    st["hold"] = json!(hold);
-                    st["tp"] = opt(tp);
-                    st["sl"] = opt(sl);
-                    out.push(st);
-                }
-            }
-        }
-        out.sort_by(|a, b| {
-            let ka = (if a.i("n") >= MIN_SAMPLES { 0 } else { 1 }, -a.f("mean"));
-            let kb = (if b.i("n") >= MIN_SAMPLES { 0 } else { 1 }, -b.f("mean"));
-            ka.partial_cmp(&kb).unwrap_or(std::cmp::Ordering::Equal)
-        });
-        out
+            .collect()
+    }
+
+    pub fn strategies(&self, f: &Value) -> Vec<Value> {
+        let cfg = self.store.config();
+        let rows = self.complete(f);
+        grid(&rows.iter().collect::<Vec<_>>(), &|x: &Value| 2.0 * cost_pct(&x.s("ticker"), &cfg))
     }
 
     fn slice_key(dim: &str, x: &Value) -> String {
@@ -523,5 +570,49 @@ impl Shadow {
                 })
                 .collect()
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(story: &str, ticker: &str, r: f64) -> Value {
+        json!({ "story": story, "ticker": ticker, "path": [[3.0, r], [60.0, r]],
+                "out": { "5": r, "15": r, "30": r, "60": r } })
+    }
+    const FREE: &dyn Fn(&Value) -> f64 = &|_| 0.0;
+
+    #[test]
+    fn one_headline_on_many_tickers_is_one_test() {
+        let rows: Vec<Value> = (0..60).map(|i| row("s1", &format!("T{i}"), 0.3 + (i % 3) as f64 * 0.1)).collect();
+        assert_eq!(grid(&rows.iter().collect::<Vec<_>>(), FREE)[0].i("n"), 1);
+        assert!(pick_proven(&rows, FREE).is_none());
+    }
+
+    #[test]
+    fn pure_noise_proves_nothing() {
+        let mut seed: u64 = 7;
+        let rows: Vec<Value> = (0..300)
+            .map(|i| {
+                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                row(&format!("s{i}"), "SPY", ((seed >> 33) as f64 / (1u64 << 31) as f64) * 2.0 - 1.0)
+            })
+            .collect();
+        assert!(pick_proven(&rows, FREE).is_none());
+    }
+
+    #[test]
+    fn steady_edge_is_proven_and_checked_on_newer_stories() {
+        let rows: Vec<Value> = (0..90).map(|i| row(&format!("s{i}"), "SPY", 0.4 + (i % 5) as f64 * 0.05)).collect();
+        let p = pick_proven(&rows, FREE).expect("a steady edge should be proven");
+        assert_eq!(p.i("holdout_n"), 30);
+        assert!(p.f("holdout_mean") > 0.0);
+    }
+
+    #[test]
+    fn edge_that_stops_working_is_not_proven() {
+        let rows: Vec<Value> = (0..90).map(|i| row(&format!("s{i}"), "SPY", if i < 60 { 0.5 + (i % 5) as f64 * 0.05 } else { -0.4 })).collect();
+        assert!(pick_proven(&rows, FREE).is_none());
     }
 }
