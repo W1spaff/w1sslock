@@ -99,7 +99,7 @@ fn story_of(x: &Value) -> String {
 /// would already hold it), so counting them again fakes certainty — one batch of 29 headlines once became 29 "tests".
 fn independent<'a>(rows: &[&'a Value]) -> Vec<&'a Value> {
     let mut sorted: Vec<&Value> = rows.to_vec();
-    sorted.sort_by_key(|x| x.s("at"));
+    sorted.sort_by_cached_key(|x| x.s("at"));
     let mut last: std::collections::HashMap<(String, String), chrono::DateTime<chrono::Utc>> = Default::default();
     sorted
         .into_iter()
@@ -730,6 +730,10 @@ impl Shadow {
         rows.sort_by(|a, b| b["h15"].i("n").cmp(&a["h15"].i("n")));
         rows
     }
+    pub fn done(&self) -> i64 {
+        self.store.read(|s| sh(s).i("done"))
+    }
+
     pub fn reality_check(&self, horizon: i64) -> Value {
         self.store.read(|s| reality(&sh(s).arr("samples"), &sh(s).arr("controls"), horizon))
     }

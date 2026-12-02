@@ -474,7 +474,7 @@ const EN = {
   'Что говорят исследования — и что измерило приложение': 'What research says — and what the app measured',
   'Теневые тесты: результат по времени': 'Shadow tests: result by time',
   'средний результат после комиссий': 'average result after costs',
-  'средний результат после комиссий; новости об одном движении цены (тот же тикер и сторона в течение часа) считаются один раз': 'average result after costs; news riding the same price move (same ticker and side within an hour) counts once',
+  'последние 3000 тестов, средний результат после комиссий; новости об одном движении цены (тот же тикер и сторона в течение часа) считаются один раз': 'last 3000 tests, average result after costs; news riding the same price move (same ticker and side within an hour) counts once',
   'то, по чему трейдер выбирает размер сделки': 'what the trader uses to size trades',
   'Выученное время удержания': 'Learned holding time',
   'Прочитанные исследования': 'Research read',

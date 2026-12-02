@@ -447,7 +447,10 @@ impl Analyzer {
         }
         let results = match self.ai_analysis(&batch) {
             Ok(r) => {
-                self.cap.store((self.cap.load(Ordering::Relaxed) + 1).min(BATCH), Ordering::Relaxed);
+                // grow only when a batch at the limit fitted: a smaller batch says nothing about a larger one
+                if batch.len() >= self.cap.load(Ordering::Relaxed) {
+                    self.cap.store((batch.len() + 1).min(BATCH), Ordering::Relaxed);
+                }
                 r
             }
             Err(e) => {

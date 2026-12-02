@@ -144,7 +144,7 @@ impl LearnLog {
                 },
             );
         }
-        let done = self.shadow.evidence().i("samples");
+        let done = self.shadow.done();
         let read = self.research.as_ref().map(|r| r.counts().i("analysed")).unwrap_or(0);
         for (k, val, text) in [("shadow_done", done, "Завершено {n} теневых тестов"), ("research_read", read, "Прочитано {n} исследований")]
         {
