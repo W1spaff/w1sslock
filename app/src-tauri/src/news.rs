@@ -96,13 +96,11 @@ pub fn parse_block(b: &str) -> ParsedItem {
 pub struct NewsCollector {
     store: Arc<Store>,
     cache_headers: Mutex<HashMap<String, (Option<String>, Option<String>)>>,
-    /// ids removed as unimportant, so feeds that still list them do not add them back (until KEEP_HOURS)
-    pruned: Mutex<HashMap<String, chrono::DateTime<chrono::Utc>>>,
 }
 
 impl NewsCollector {
     pub fn new(store: Arc<Store>) -> Self {
-        NewsCollector { store, cache_headers: Mutex::new(HashMap::new()), pruned: Mutex::new(HashMap::new()) }
+        NewsCollector { store, cache_headers: Mutex::new(HashMap::new()) }
     }
 
     /// 24 parallel downloads; feeds that did not change answer "304 Not Modified" (no download).
@@ -204,20 +202,22 @@ impl NewsCollector {
 
     fn merge(&self, items: Vec<Value>) -> usize {
         let cutoff = now() - chrono::Duration::hours(KEEP_HOURS);
-        let mut pruned = self.pruned.lock().unwrap();
-        pruned.retain(|_, t| *t >= cutoff);
         self.store.with(|s| {
             let removed = prune_unimportant(s);
+            // removed ids are saved with the state: kept only in memory, a restart re-downloaded up to 48 h of them
+            let gone = obj_mut(s, "news_pruned");
+            gone.retain(|_, t| parse_time(t.as_str().unwrap_or("")).map(|x| x >= cutoff).unwrap_or(false));
             for (id, t) in removed {
-                pruned.insert(id, t);
+                gone.insert(id, json!(iso_at(t)));
             }
+            let pruned: HashSet<String> = gone.keys().cloned().collect();
             let news = arr_mut(s, "news");
             let mut known: HashSet<String> = news.iter().map(|n| n.s("id")).collect();
             let mut titles: HashSet<(String, String)> = news.iter().map(|n| (n.s("owner"), n.s("title").to_lowercase())).collect();
             let mut added = 0;
             for it in items {
                 let key = (it.s("owner"), it.s("title").to_lowercase());
-                if known.contains(&it.s("id")) || titles.contains(&key) || pruned.contains_key(&it.s("id")) {
+                if known.contains(&it.s("id")) || titles.contains(&key) || pruned.contains(&it.s("id")) {
                     continue;
                 }
                 if parse_time(&it.s("published_at")).map(|t| t < cutoff).unwrap_or(true) {
@@ -318,6 +318,18 @@ mod tests {
         let removed = prune_unimportant(&mut s);
         assert_eq!(removed.iter().map(|r| r.0.as_str()).collect::<Vec<_>>(), vec!["old_routine"]);
         assert_eq!(s.arr("news").len(), 6);
+    }
+    #[test]
+    fn pruned_news_is_not_downloaded_again_after_a_restart() {
+        let store = crate::store::temp_store("news-prune");
+        let old = json!({ "id": "old_routine", "owner": "x", "title": "Routine", "published_at": iso_at(now() - chrono::Duration::hours(10)) });
+        let mut analysed = old.clone();
+        analysed["analysis"] = json!({ "importance": 2 });
+        store.with(|s| s["news"] = json!([analysed]));
+        assert_eq!(NewsCollector::new(store.clone()).merge(vec![]), 0);
+        assert!(store.read(|s| s.arr("news").is_empty()), "routine news pruned");
+        let restarted = NewsCollector::new(store.clone());
+        assert_eq!(restarted.merge(vec![old]), 0, "the feed still lists it, but it is not added again");
     }
     #[test]
     fn parse_rss() {
