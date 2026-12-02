@@ -25,8 +25,10 @@ cd app/src-tauri && cargo build --release --features custom-protocol
 Then assemble `W1ssLock.app`: `Contents/MacOS/w1sslock` (from `target/release/`), `Contents/Info.plist`,
 `Contents/Resources/icon.icns` — and install it:
 
+Sign with a stable identity so macOS keeps the Keychain and Messages permissions across updates (a one-time self-signed "Code Signing" certificate named `W1ssLock Signing` in the login keychain, made with Keychain Access → Certificate Assistant). Without it use `-s -`: every build then asks for the Mac password again.
+
 ```bash
-codesign --force --deep -s - W1ssLock.app
+codesign --force --deep -s "W1ssLock Signing" W1ssLock.app
 ditto W1ssLock.app /Applications/W1ssLock.app
 ```
 

@@ -25,8 +25,10 @@ cd app/src-tauri && cargo build --release --features custom-protocol
 Затем соберите `W1ssLock.app`: `Contents/MacOS/w1sslock` (из `target/release/`), `Contents/Info.plist`,
 `Contents/Resources/icon.icns` — и установите:
 
+Подписывайте постоянным сертификатом, чтобы macOS сохраняла доступ к Связке ключей и «Сообщениям» между обновлениями (один раз создайте самоподписанный сертификат «Подпись кода» с именем `W1ssLock Signing` в связке «login»: Связка ключей → Ассистент сертификации). Без него используйте `-s -`: тогда каждая сборка снова спрашивает пароль Mac.
+
 ```bash
-codesign --force --deep -s - W1ssLock.app
+codesign --force --deep -s "W1ssLock Signing" W1ssLock.app
 ditto W1ssLock.app /Applications/W1ssLock.app
 ```
 
