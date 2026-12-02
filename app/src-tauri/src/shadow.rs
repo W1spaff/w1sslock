@@ -9,7 +9,8 @@ use crate::trader::{cost_pct, rule_key};
 use crate::util::*;
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 pub const HORIZONS: [i64; 4] = [5, 15, 30, 60];
 const PATH_STEP_MIN: f64 = 3.0;
@@ -21,12 +22,16 @@ const KEEP_SAMPLES: usize = 3000;
 const HOLDS: [i64; 4] = [5, 15, 30, 60];
 const TPS: [Option<f64>; 4] = [None, Some(0.5), Some(1.0), Some(1.5)];
 const SLS: [Option<f64>; 3] = [None, Some(0.5), Some(1.0)];
+const CONTROL_DELAY_MIN: (f64, f64) = (30.0, 240.0);
+const WATCH_EVERY: Duration = Duration::from_secs(300);
+const WATCH_MAX: usize = 20;
 const STRICT_Z: f64 = 3.3; // 95 % split over the 48 strategies (Bonferroni, two-sided)
 
 pub struct Shadow {
     store: Arc<Store>,
     market: Arc<dyn Prices>,
     pub terminal: OnceLock<Arc<Terminal>>,
+    watched: Mutex<Option<Instant>>,
 }
 
 fn sh(s: &Value) -> &Value {
@@ -102,6 +107,43 @@ fn pick_proven(rows: &[Value], cost: &dyn Fn(&Value) -> f64) -> Option<Value> {
     Some(s)
 }
 
+fn story_means(pairs: Vec<(String, f64)>) -> Vec<f64> {
+    let mut g: BTreeMap<String, (f64, f64)> = BTreeMap::new();
+    for (k, v) in pairs {
+        let e = g.entry(k).or_default();
+        e.0 += v;
+        e.1 += 1.0;
+    }
+    g.into_values().map(|(sum, n)| sum / n).collect()
+}
+
+/// Two honest checks on verified/single news tests, one result per story:
+/// timing — how far the price moved in the signal's direction between publication and our entry, versus after entry;
+/// control — news result minus the result of the same ticker and direction entered at a random later time.
+pub fn reality(samples: &[Value], controls: &[Value], horizon: i64) -> Value {
+    let h = horizon.to_string();
+    let rows: Vec<&Value> = samples
+        .iter()
+        .filter(|x| ["verified", "single"].contains(&x.s("variant").as_str()) && x.get("out").and_then(|o| o.get(&h)).is_some())
+        .collect();
+    let sign = |x: &Value| if x.s("dir") == "short" { -1.0 } else { 1.0 };
+    let timed: Vec<&&Value> = rows.iter().filter(|x| x.f("pub_price") > 0.0 && x.f("entry") > 0.0).collect();
+    let before = story_means(timed.iter().map(|x| (x.s("story"), (x.f("entry") / x.f("pub_price") - 1.0) * 100.0 * sign(x))).collect());
+    let after = story_means(timed.iter().map(|x| (x.s("story"), num(&x["out"][&h]))).collect());
+    let ctl: std::collections::HashMap<String, f64> =
+        controls.iter().filter_map(|c| c.get("out").and_then(|o| o.get(&h)).map(|v| (c.s("pair"), num(v)))).collect();
+    let paired: Vec<(&&Value, f64)> = rows.iter().filter_map(|x| ctl.get(&x.s("id")).map(|c| (x, *c))).collect();
+    let news = story_means(paired.iter().map(|(x, _)| (x.s("story"), num(&x["out"][&h]))).collect());
+    let control = story_means(paired.iter().map(|(x, c)| (x.s("story"), *c)).collect());
+    let diff = story_means(paired.iter().map(|(x, c)| (x.s("story"), num(&x["out"][&h]) - c)).collect());
+    let avg = |v: &[f64]| if v.is_empty() { Value::Null } else { json!(round(v.iter().sum::<f64>() / v.len() as f64, 3)) };
+    json!({
+        "horizon": horizon,
+        "timing": { "tests": rows.len(), "with_price": timed.len(), "stories": before.len(), "before": stats(&before), "after": stats(&after) },
+        "control": { "stories": diff.len(), "news": avg(&news), "random": avg(&control), "diff": stats(&diff) }
+    })
+}
+
 fn stats_z(rets: &[f64], z: f64) -> Value {
     let n = rets.len();
     if n == 0 {
@@ -133,16 +175,37 @@ impl Shadow {
                 let r = o.remove("recent").unwrap_or(json!([]));
                 o.insert("samples".into(), r);
             }
-            for (k, d) in [("pending", json!([])), ("stats", json!({})), ("done", json!(0)), ("dropped", json!(0))] {
+            for (k, d) in [("pending", json!([])), ("stats", json!({})), ("done", json!(0)), ("dropped", json!(0)), ("controls", json!([]))] {
                 o.entry(k).or_insert(d);
             }
         });
-        Shadow { store, market, terminal: OnceLock::new() }
+        Shadow { store, market, terminal: OnceLock::new(), watched: Mutex::new(None) }
     }
 
     pub fn run_once(&self) {
+        self.watch();
         self.scan();
         self.fill();
+    }
+
+    /// Every 5 min, quote the tickers news usually moves, so the price at a later story's publication is on record.
+    fn watch(&self) {
+        {
+            let mut w = self.watched.lock().unwrap();
+            if w.map(|t| t.elapsed() < WATCH_EVERY).unwrap_or(false) {
+                return;
+            }
+            *w = Some(Instant::now());
+        }
+        let mut count: BTreeMap<String, usize> = BTreeMap::new();
+        for x in self.store.read(|s| sh(s).arr("samples")).iter().rev().take(500) {
+            *count.entry(x.s("ticker")).or_default() += 1;
+        }
+        let mut top: Vec<(String, usize)> = count.into_iter().filter(|(t, _)| !t.is_empty()).collect();
+        top.sort_by(|a, b| b.1.cmp(&a.1));
+        for (t, _) in top.into_iter().take(WATCH_MAX) {
+            let _ = self.market.quote(&t);
+        }
     }
 
     fn quote(&self, t: &str) -> Option<f64> {
@@ -197,8 +260,17 @@ impl Shadow {
                     if pending.iter().any(|x| x.s("id") == id) {
                         continue;
                     }
+                    let published = parse_time(&st.s("first_seen"));
+                    let pub_price = published.and_then(|t| self.market.price_at(&sg.s("ticker"), t.timestamp()));
+                    // control: same ticker and direction at a random later time, to separate the news from ordinary drift
+                    let delay = CONTROL_DELAY_MIN.0 + rand::random::<f64>() * (CONTROL_DELAY_MIN.1 - CONTROL_DELAY_MIN.0);
                     pending.push(json!({
-                        "id": id, "story": key, "headline": st.s("headline").chars().take(140).collect::<String>(),
+                        "id": id_for(&format!("{id}control")), "pair": id, "story": key, "event": if st.s("event_type").is_empty() { "other".to_string() } else { st.s("event_type") },
+                        "ticker": sg.s("ticker"), "dir": sg.s("direction"), "variant": "control",
+                        "at": iso_at(now() + chrono::Duration::seconds((delay * 60.0) as i64)), "entry": null, "out": {}, "path": []
+                    }));
+                    pending.push(json!({
+                        "id": id, "story": key, "published": st.s("first_seen"), "pub_price": opt(pub_price), "headline": st.s("headline").chars().take(140).collect::<String>(),
                         "event": if st.s("event_type").is_empty() { "other".to_string() } else { st.s("event_type") },
                         "ticker": sg.s("ticker"), "dir": sg.s("direction"), "variant": variant, "age_min": age.round() as i64,
                         "hour": local.hour(), "wday": local.weekday().num_days_from_sunday(), "regime": regime,
@@ -219,6 +291,10 @@ impl Shadow {
             }
             let cost = 2.0 * cost_pct(&x.s("ticker"), &cfg);
             let mins = minutes_since(&x.s("at"));
+            if mins < 0.0 {
+                continue; // a control entry not due yet
+            }
+            let control = x.s("variant") == "control";
             let id = x.s("id");
             if !x.has("entry") {
                 if mins > ENTRY_WINDOW_MIN {
@@ -233,7 +309,7 @@ impl Shadow {
             let out_has = |h: i64| x.get("out").and_then(|o| o.get(h.to_string())).is_some();
             let due: Vec<i64> = HORIZONS.iter().copied().filter(|h| !out_has(*h) && mins >= *h as f64).collect();
             let last_m = x["path"].as_array().and_then(|p| p.last()).and_then(|p| p.get(0)).map(num);
-            let path_due = mins <= (HORIZONS[3] + 2) as f64 && last_m.map(|m| mins - m >= PATH_STEP_MIN).unwrap_or(true);
+            let path_due = !control && mins <= (HORIZONS[3] + 2) as f64 && last_m.map(|m| mins - m >= PATH_STEP_MIN).unwrap_or(true);
             if due.is_empty() && !path_due {
                 continue;
             }
@@ -278,8 +354,11 @@ impl Shadow {
     fn drop_one(&self, id: &str) {
         self.store.with(|s| {
             let shv = s.get_mut("shadow").unwrap();
+            let control = shv.arr("pending").iter().any(|r| r.s("id") == id && r.s("variant") == "control");
             arr_mut(shv, "pending").retain(|r| r.s("id") != id);
-            shv["dropped"] = json!(shv.i("dropped") + 1);
+            if !control {
+                shv["dropped"] = json!(shv.i("dropped") + 1);
+            }
         });
     }
 
@@ -289,6 +368,19 @@ impl Shadow {
             return self.drop_one(&x.s("id"));
         }
         x["closed_at"] = json!(iso());
+        if x.s("variant") == "control" {
+            return self.store.with(|s| {
+                let shv = s.get_mut("shadow").unwrap();
+                let id = x.s("id");
+                arr_mut(shv, "pending").retain(|r| r.s("id") != id);
+                let controls = arr_mut(shv, "controls");
+                controls.push(x);
+                if controls.len() > KEEP_SAMPLES {
+                    let extra = controls.len() - KEEP_SAMPLES;
+                    controls.drain(0..extra);
+                }
+            });
+        }
         let rule = rule_key(&x.s("event"), &x.s("ticker"), &x.s("dir"));
         self.store.with(|s| {
             let shv = s.get_mut("shadow").unwrap();
@@ -525,7 +617,7 @@ impl Shadow {
             for h in HORIZONS {
                 by_h.insert(h.to_string(), pick(&["verified", "single"], h));
             }
-            json!({ "by_variant": by_variant, "by_horizon": by_h, "samples": shv.i("done"), "pending": shv.arr("pending").len(), "dropped": shv.i("dropped") })
+            json!({ "by_variant": by_variant, "by_horizon": by_h, "samples": shv.i("done"), "pending": shv.arr("pending").iter().filter(|x| x.s("variant") != "control").count(), "dropped": shv.i("dropped") })
         })
     }
 
@@ -553,6 +645,10 @@ impl Shadow {
         });
         rows.sort_by(|a, b| b["h15"].i("n").cmp(&a["h15"].i("n")));
         rows
+    }
+
+    pub fn reality_check(&self, horizon: i64) -> Value {
+        self.store.read(|s| reality(&sh(s).arr("samples"), &sh(s).arr("controls"), horizon))
     }
 
     pub fn recent(&self, n: usize) -> Vec<Value> {
@@ -608,6 +704,71 @@ mod tests {
         let p = pick_proven(&rows, FREE).expect("a steady edge should be proven");
         assert_eq!(p.i("holdout_n"), 30);
         assert!(p.f("holdout_mean") > 0.0);
+    }
+
+    struct Tape;
+    impl Prices for Tape {
+        fn quote(&self, _: &str) -> Option<crate::market::Quote> {
+            Some(crate::market::Quote { price: 101.0, prev_close: 100.0, time: now(), fresh: true })
+        }
+        fn demo(&self) -> bool {
+            false
+        }
+        fn available(&self) -> bool {
+            true
+        }
+        fn price_at(&self, _: &str, _: i64) -> Option<f64> {
+            Some(100.0)
+        }
+    }
+
+    #[test]
+    fn signal_gets_publication_price_and_a_later_random_control() {
+        let store = crate::store::temp_store("shadow-reality");
+        store.with(|s| {
+            s["stories"] = json!({ "k1": { "key": "k1", "headline": "Fed cuts", "event_type": "rate_cut", "status": "verified_official",
+                "first_seen": iso_at(now() - chrono::Duration::minutes(10)), "sources": ["fed"],
+                "signals": [{ "ticker": "SPY", "direction": "long", "confidence": 0.7 }] } })
+        });
+        let sh = Shadow::new(store.clone(), Arc::new(Tape));
+        sh.scan();
+        sh.fill();
+        let pending = store.read(|s| s["shadow"].arr("pending"));
+        let news = pending.iter().find(|x| x.s("variant") == "verified").unwrap();
+        let ctl = pending.iter().find(|x| x.s("variant") == "control").unwrap();
+        assert_eq!((news.f("pub_price"), news.f("entry")), (100.0, 101.0));
+        assert_eq!(ctl.s("pair"), news.s("id"));
+        assert!(minutes_since(&ctl.s("at")) <= -CONTROL_DELAY_MIN.0 + 1.0, "control starts later");
+        assert!(!ctl.has("entry"), "a control is not entered before its time");
+        assert_eq!(sh.evidence().i("pending"), 1, "controls are not counted as tests");
+    }
+
+    #[test]
+    fn reality_compares_news_with_random_entries_per_story() {
+        let news = |id: &str, story: &str, r: f64| {
+            json!({ "id": id, "story": story, "variant": "verified", "dir": "long",
+            "pub_price": 100.0, "entry": 101.0, "out": { "15": r } })
+        };
+        let samples = vec![news("a", "s1", 0.4), news("b", "s1", 0.2), news("c", "s2", 0.1)];
+        let controls = vec![
+            json!({ "pair": "a", "out": { "15": 0.1 } }),
+            json!({ "pair": "b", "out": { "15": 0.1 } }),
+            json!({ "pair": "c", "out": { "15": 0.3 } }),
+        ];
+        let r = reality(&samples, &controls, 15);
+        assert_eq!(r["control"]["diff"].i("n"), 2, "two stories, not three tests");
+        assert!(r["control"]["diff"].f("mean").abs() < 1e-9, "story s1 +0.2, story s2 −0.2: {}", r["control"]["diff"]);
+        assert!((r["timing"]["before"].f("mean") - 1.0).abs() < 1e-9, "1% moved between publication and entry");
+        let short = json!({ "id": "d", "story": "s3", "variant": "single", "dir": "short", "pub_price": 100.0, "entry": 99.0, "out": { "15": 0.0 } });
+        assert!((reality(&[short], &[], 15)["timing"]["before"].f("mean") - 1.0).abs() < 1e-9, "a fall counts as a move in a short's favour");
+    }
+
+    #[test]
+    fn tape_finds_price_near_publication_only() {
+        let pts = [(1000, 10.0), (1200, 11.0), (1500, 12.0)];
+        assert_eq!(crate::market::tape_lookup(&pts, 1250), Some(11.0));
+        assert_eq!(crate::market::tape_lookup(&pts, 1150), Some(11.0), "up to 1 min after is fine");
+        assert_eq!(crate::market::tape_lookup(&pts, 2000), None, "nothing within 5 min before");
     }
 
     #[test]

@@ -247,5 +247,8 @@
   "курс валют": "exchange rate",
   "Укажите сумму больше 0": "Enter an amount above 0",
   "Ставка должна быть от 0 до 100% годовых": "The rate must be 0–100% a year",
-  "Укажите название (платформа, банк)": "Enter a name (platform, bank)"
+  "Укажите название (платформа, банк)": "Enter a name (platform, bank)",
+  "Проверка идеи: пока мало пар «новость / случайный вход» ({n}).": "Reality check: not enough news / random-entry pairs yet ({n}).",
+  "Проверка идеи (15 мин, {n} новостей): новости {d} против случайного входа (интервал {lo} … {hi}).": "Reality check (15 min, {n} stories): news {d} versus a random entry (interval {lo} … {hi}).",
+  "До нашего входа цена уже прошла {b}, после входа — {a} (после комиссий).": "Before our entry the price had already moved {b}; after entry {a} (after costs)."
 }

@@ -686,7 +686,8 @@ impl App {
         json!({ "strategies": sh.strategies(&f), "slices": sh.slices(horizon, &f), "horizon": horizon, "samples": all.len(),
                 "with_path": all.iter().filter(|x| !x.arr("path").is_empty()).count(),
                 "current": { "hold": cfg["hold_minutes"], "tp": cfg["take_profit_pct"], "sl": cfg["stop_loss_pct"] },
-                "proven": proven, "events": events, "min_samples": MIN_SAMPLES, "proven_samples": PROVEN_SAMPLES })
+                "proven": proven, "events": events, "min_samples": MIN_SAMPLES, "proven_samples": PROVEN_SAMPLES,
+                "reality": sh.reality_check(horizon) })
     }
 
     pub fn library_payload(&self, q: &Value) -> Value {

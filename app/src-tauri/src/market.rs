@@ -27,6 +27,18 @@ pub trait Prices: Send + Sync {
     fn usd_to_eur(&self) -> f64 {
         0.92
     }
+    /// A real price the app saw for this ticker close to `epoch`, if any.
+    fn price_at(&self, _ticker: &str, _epoch: i64) -> Option<f64> {
+        None
+    }
+}
+
+const TAPE_KEEP_SEC: i64 = 8 * 3600;
+
+/// Price at `epoch` from recorded (time, price) points: the last one up to 5 min before, or up to 1 min after.
+/// shortcut: only tickers the app happened to quote around that time are covered; Finnhub's free plan has no history.
+pub fn tape_lookup(points: &[(i64, f64)], epoch: i64) -> Option<f64> {
+    points.iter().rev().find(|(t, _)| *t <= epoch + 60 && *t >= epoch - 300).map(|p| p.1)
 }
 
 const QUOTE_TTL: u64 = 15;
@@ -56,6 +68,7 @@ pub struct Market {
     calls: Mutex<Vec<Instant>>,
     fx: Mutex<(f64, Option<String>, Option<Instant>)>,
     demo_state: Mutex<HashMap<String, (f64, Instant)>>,
+    tape: Mutex<HashMap<String, Vec<(i64, f64)>>>,
 }
 
 impl Market {
@@ -66,6 +79,7 @@ impl Market {
             calls: Mutex::new(vec![]),
             fx: Mutex::new((0.92, None, None)),
             demo_state: Mutex::new(HashMap::new()),
+            tape: Mutex::new(HashMap::new()),
         }
     }
 
@@ -138,6 +152,14 @@ impl Prices for Market {
                 let t = Utc.timestamp_opt(d.i("t"), 0).single().unwrap_or_else(now);
                 let q = Quote { price: d.f("c"), prev_close: d.f("pc"), time: t, fresh: (now() - t).num_seconds() as f64 / 60.0 < FRESH_MINUTES };
                 self.cache.lock().unwrap().insert(ticker.to_string(), (Instant::now(), Some(q.clone()), None));
+                if q.fresh {
+                    let mut tape = self.tape.lock().unwrap();
+                    let list = tape.entry(ticker.to_string()).or_default();
+                    if list.last().map(|l| l.0 < t.timestamp()).unwrap_or(true) {
+                        list.push((t.timestamp(), q.price));
+                    }
+                    list.retain(|p| p.0 > t.timestamp() - TAPE_KEEP_SEC);
+                }
                 self.store.status("prices", json!({ "ok": true }));
                 Some(q)
             }
@@ -146,6 +168,10 @@ impl Prices for Market {
                 None
             }
         }
+    }
+
+    fn price_at(&self, ticker: &str, epoch: i64) -> Option<f64> {
+        self.tape.lock().unwrap().get(ticker).and_then(|l| tape_lookup(l, epoch))
     }
 
     fn finnhub(&self, path: &str, ttl: u64) -> Option<Value> {

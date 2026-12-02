@@ -43,10 +43,19 @@
     const verdict = s => s.n < d.min_samples ? `<span class="tag">${T('мало данных')}</span>`
       : s.significant && s.lo > 0 ? `<span class="tag ok">${s.n >= d.proven_samples ? T('доказано') : T('похоже на плюс')}</span>`
         : s.significant && s.hi < 0 ? `<span class="tag bad">${T('убыточно')}</span>` : `<span class="tag wait">${T('не отличить от нуля')}</span>`;
-    $('#expTable').innerHTML = d.strategies.length && d.strategies[0].n ? table(['Стратегия', 'Тестов', 'Средний результат', '95% интервал', 'В плюсе', 'Вывод'],
+    $('#expTable').innerHTML = d.strategies.length && d.strategies[0].n ? table(['Стратегия', 'Новостей', 'Средний результат', 'Строгий интервал', 'В плюсе', 'Вывод'],
       d.strategies.slice(0, 20).map(s => [strat(s) + (s === curStrat ? ` <span class="tag">${T('сейчас')}</span>` : ''), s.n,
         `<b class="${cls(s.mean)}">${pp(s.mean)}</b>`, `${pp(s.lo)} … ${pp(s.hi)}`, s.win_rate == null ? '—' : s.win_rate + '%', verdict(s)]), [1, 2, 3, 4])
       : `<div class="empty">${T('Нужны завершённые теневые тесты с путём цены (час после новости, пока открыта биржа; крипта — круглосуточно).')}</div>`;
+    const r = d.reality, c = r.control, t = r.timing;
+    const enough = s => s.n >= d.min_samples;
+    const val = s => enough(s) ? `<span class="${cls(s.mean)}">${pp(s.mean)}</span>` : '—';
+    $('#expReality').innerHTML = [
+      kpi('Новости минус случайный вход', val(c.diff), T('{n} новостей · интервал {ci}', { n: c.diff.n, ci: enough(c.diff) ? `${pp(c.diff.lo)} … ${pp(c.diff.hi)}` : T('мало данных') })),
+      kpi('Новости / случайный вход', c.news == null ? '—' : `${pp(c.news)} / ${pp(c.random)}`, T('после комиссий, через {m} мин', { m: r.horizon })),
+      kpi('Прошло до нашего входа', val(t.before), T('от публикации до входа, {n} новостей', { n: t.before.n })),
+      kpi('После входа', val(t.after), T('после комиссий; цена при публикации известна для {a} из {b} тестов', { a: t.with_price, b: t.tests }))
+    ].join('');
     const DIM = { variant: 'Проверка новости', event: 'Тип события', regime: 'Настроение рынка', hour: 'Время суток (ваше)', wday: 'День недели',
       confidence: 'Уверенность сигнала', sources: 'Сколько изданий', direction: 'Направление', asset: 'Класс актива' };
     const NAME = { verified: 'Подтверждённые', single: 'Один источник', late: 'Поздние (старше 45 мин)', calm: 'Спокойный рынок', normal: 'Обычный рынок',

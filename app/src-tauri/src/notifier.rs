@@ -611,6 +611,7 @@ impl Notifier {
         if let Some(b) = best {
             lines.push(tr!("Лучший день: {d} {pnl}", d = b.0, pnl = eur(b.1)));
         }
+        lines.extend(reality_lines(&self.trader.shadow.reality_check(15)));
         lines.push(tr!("Подробности — вкладка «Статистика». Виртуальные деньги."));
         lines.join("\n")
     }
@@ -735,4 +736,30 @@ fn send_imessage(text: &str, cfg: &Value) -> String {
             Err(e) => return format!("iMessage: {e}"),
         }
     }
+}
+
+/// The idea's main test in two lines: news versus a random entry, and how much moved before we got in.
+fn reality_lines(r: &Value) -> Vec<String> {
+    let pct = |v: f64| format!("{:+.2}%", v);
+    let c = &r["control"];
+    let mut out = vec![if c["diff"].i("n") < crate::shadow::MIN_SAMPLES {
+        tr!("Проверка идеи: пока мало пар «новость / случайный вход» ({n}).", n = c["diff"].i("n"))
+    } else {
+        tr!(
+            "Проверка идеи (15 мин, {n} новостей): новости {d} против случайного входа (интервал {lo} … {hi}).",
+            n = c["diff"].i("n"),
+            d = pct(c["diff"].f("mean")),
+            lo = pct(c["diff"].f("lo")),
+            hi = pct(c["diff"].f("hi"))
+        )
+    }];
+    let t = &r["timing"];
+    if t["before"].i("n") >= crate::shadow::MIN_SAMPLES {
+        out.push(tr!(
+            "До нашего входа цена уже прошла {b}, после входа — {a} (после комиссий).",
+            b = pct(t["before"].f("mean")),
+            a = pct(t["after"].f("mean"))
+        ));
+    }
+    out
 }
