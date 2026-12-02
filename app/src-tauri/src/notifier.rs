@@ -682,7 +682,11 @@ fn send_whatsapp(text: &str, cfg: &Value) -> String {
             if r.code == 200 && !(low.contains("error") || low.contains("invalid") || low.contains("not allowed")) {
                 "ok".into()
             } else {
-                format!("CallMeBot: {}", clean(&r.text).chars().take(120).collect::<String>())
+                // the reply could echo the request back: never let the key reach the log
+                let key = cfg.s("notify_whatsapp_key");
+                let text =
+                    if key.is_empty() { clean(&r.text) } else { clean(&r.text).replace(&key, "••••").replace(&enc(&key), "••••") };
+                format!("CallMeBot: {}", text.chars().take(120).collect::<String>())
             }
         }
         Err(e) => e,

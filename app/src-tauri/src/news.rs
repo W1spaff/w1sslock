@@ -280,7 +280,7 @@ pub fn build(
     }
     json!({
         "id": id_for(url), "source": name, "owner": owner, "tier": tier, "title": title,
-        "summary": desc.chars().take(600).collect::<String>(), "url": url, "topic": guess_topic(title, Some(topic)),
+        "summary": desc.chars().take(600).collect::<String>(), "url": if is_web_url(url) { url } else { "" }, "topic": guess_topic(title, Some(topic)),
         "published_at": iso_at(p), "fetched_at": iso(), "analysis": null, "verification": null
     })
 }

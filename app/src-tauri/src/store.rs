@@ -146,12 +146,7 @@ impl Store {
 
     fn write_config(&self) {
         let cfg = self.config.lock().unwrap().clone();
-        let _ = std::fs::write(&self.config_path, serde_json::to_string_pretty(&cfg).unwrap_or_default());
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = std::fs::set_permissions(&self.config_path, std::fs::Permissions::from_mode(0o600));
-        }
+        let _ = write_private(&self.config_path, serde_json::to_string_pretty(&cfg).unwrap_or_default());
     }
 
     /// Mutate the state (marks it for saving). Do not call other Store methods inside the closure.
@@ -181,7 +176,8 @@ impl Store {
         }
         let json = { serde_json::to_string(&*self.state.lock().unwrap()).unwrap_or_default() };
         let tmp = self.state_path.with_extension("json.tmp");
-        if std::fs::write(&tmp, json).is_ok() {
+        // state.json holds bank transactions: readable by this user only (the rename keeps the 0600 file)
+        if write_private(&tmp, json).is_ok() {
             let _ = std::fs::rename(&tmp, &self.state_path);
         }
     }

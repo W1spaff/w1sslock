@@ -1,6 +1,8 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// a link from outside (feeds, brokers, settings): only http(s), so a javascript: link can never run in the app
+const safeUrl = u => (/^https?:\/\//i.test(String(u ?? '').trim()) ? esc(u) : '#');
 const eur = (v, sign) => v == null ? '—' : (sign && v > 0 ? '+' : '') + new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 }).format(v);
 const usd = v => v == null ? '—' : new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(v);
 const pct = (v, d = 2) => v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(d) + '%';
@@ -171,7 +173,7 @@ function storyHtml(s) {
       <span class="tag ${STATUS_TAG[s.status] || ''}">${esc(s.status_ru || 'анализируется')}</span>
     </div>
     <ul class="items">${s.items.map(n => `<li><span class="tag">${n.tier === 1 ? 'офиц.' : 'СМИ'}</span><b>${esc(n.source)}</b>
-      <a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>
+      <a href="${safeUrl(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>
       ${n.analysis ? `<span class="muted small">${T('{type} · достоверность {c}%', { type: esc(T(CONTENT_RU[n.analysis.content_type] || '')), c: Math.round((n.analysis.credibility || 0) * 100) })}${n.analysis.engine === 'rules' ? T(' · правила') : ''}</span>` : ''}</li>`).join('')}</ul>
     ${s.items.map(n => n.analysis && n.analysis.credibility_notes_ru).filter(Boolean).slice(0, 2).map(t => `<div class="notes">⚠ ${esc(t)}</div>`).join('')}
     ${(s.signals || []).length ? `<div class="sig">${s.signals.map(g => `<span class="tag ${g.direction}">${tk(g.ticker)} ${g.direction === 'long' ? '▲' : '▼'} ${Math.round(g.confidence * 100)}%</span>`).join('')}</div>
@@ -239,7 +241,7 @@ function renderLearningResearch(d) {
   $('#research').innerHTML = d.research.items.length ? d.research.items.map(x => `
     <div class="rs-item"><div class="small muted">${esc(x.source)} · ${time(x.published_at)} · <span class="tag">${esc(T(EVIDENCE_RU[x.evidence] || x.evidence))}</span></div>
       <div><b>${esc((LANG === 'en' ? x.finding_en : x.finding_ru) || x.finding_en || '')}</b></div>
-      <a class="small" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></div>`).join('')
+      <a class="small" href="${safeUrl(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></div>`).join('')
     : `<div class="empty">${T('Статьи появятся, когда ИИ разберёт новости — исследования читаются в свободное время.')}</div>`;
   $('#shadowRules').innerHTML = sh.rules.length ? table(['Событие', 'Инструмент', '5 мин', '15 мин', '60 мин'],
     sh.rules.map(r => [esc(T(EVENT_RU[r.event_type] || r.event_type)), `${tk(r.ticker)} ${dirTag(r.direction)}`, cell(r.h5), cell(r.h15), cell(r.h60)]), [2, 3, 4])
@@ -338,14 +340,18 @@ $('#settingsForm').addEventListener('submit', async e => {
   const body = collectSettings();
   const demoChanged = dash && body.demo_prices !== dash.setup.demo;
   if (demoChanged && !confirm(T('Смена режима цен сбросит виртуальный счёт и статистику обучения, чтобы не смешивать демо и реальные данные. Продолжить?'))) return;
-  try { await api('/api/settings', { method: 'POST', body: JSON.stringify(body) }); $('#saved').textContent = T('Сохранено ✓'); loadSettings(); }
+  try {
+    const r = await api('/api/settings', { method: 'POST', body: JSON.stringify(body) });
+    $('#saved').textContent = (r.ignored || []).length ? T('Сохранено ✓ (часть настроек меняется только на Mac)') : T('Сохранено ✓');
+    loadSettings();
+  }
   catch (err) { $('#saved').textContent = err.message; }
   setTimeout(() => $('#saved').textContent = '', 3000);
 });
 $('#resetBtn').addEventListener('click', async () => {
   if (!confirm(T('Сбросить виртуальный счёт? Все виртуальные сделки и статистика обучения будут удалены. Новости и ваш портфель останутся.'))) return;
-  await api('/api/reset', { method: 'POST', body: '{}' });
-  showTab('overview');
+  try { await api('/api/reset', { method: 'POST', body: '{}' }); showTab('overview'); }
+  catch (err) { alert(err.message); } // from the phone: "only on the Mac itself"
 });
 
 // ------------------------------------------------------------ refresh loop

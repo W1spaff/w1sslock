@@ -17,16 +17,16 @@ pub const MIN_LENGTH: usize = 8;
 const SESSION_DAYS: i64 = 30;
 const MAX_FAILS: usize = 5;
 const LOCK_MINUTES: u64 = 15;
+/// Wrong passwords from all addresses together, so cycling through home-network addresses doesn't help
+const MAX_FAILS_ALL: usize = 20;
+const ALL: &str = "*";
 pub const COOKIE: &str = "nl_session";
 
 pub struct Auth {
     store: Arc<Store>,
     path: PathBuf,
     inner: Mutex<(HashMap<String, Vec<Instant>>, Map<String, Value>)>,
-}
-
-pub fn is_local(ip: &str) -> bool {
-    ["127.0.0.1", "::1", "::ffff:127.0.0.1"].contains(&ip)
+    checking: Mutex<()>,
 }
 
 fn digest(pw: &str, salt: &str, iter: u32) -> String {
@@ -54,7 +54,7 @@ impl Auth {
             .and_then(|t| serde_json::from_str::<Value>(&t).ok())
             .and_then(|v| v.as_object().cloned())
             .unwrap_or_default();
-        Auth { store, path, inner: Mutex::new((HashMap::new(), sessions)) }
+        Auth { store, path, inner: Mutex::new((HashMap::new(), sessions)), checking: Mutex::new(()) }
     }
 
     pub fn password_set(&self) -> bool {
@@ -81,11 +81,16 @@ impl Auth {
         if !self.password_set() {
             return Err(tr!("Пароль ещё не задан — задайте его в Настройках на Mac"));
         }
-        if let Some(wait) = self.locked_for(ip) {
-            return Err(tr!("Слишком много попыток. Попробуйте через {m} мин", m = wait));
-        }
-        if !self.verify(password) {
-            let left = self.fail(ip);
+        // The attempt is counted before the slow password check, under the lock, so parallel requests can't
+        // each slip past the limit. A correct password removes it again.
+        let left = self.reserve_attempt(ip).map_err(|wait| tr!("Слишком много попыток. Попробуйте через {m} мин", m = wait))?;
+        // one password check at a time: bounds CPU use, and bursts from many addresses queue up
+        let ok = {
+            let _one = self.checking.lock().unwrap();
+            self.verify(password)
+        };
+        if !ok {
+            log(tr!("Неудачная попытка входа с {ip}", ip = ip));
             return Err(if left > 0 {
                 tr!("Неверный пароль. Осталось попыток: {n}", n = left)
             } else {
@@ -96,6 +101,9 @@ impl Auth {
         {
             let mut g = self.inner.lock().unwrap();
             g.0.remove(ip);
+            if let Some(all) = g.0.get_mut(ALL) {
+                all.pop(); // the successful attempt doesn't count toward the all-address limit
+            }
             g.1.insert(sha(&token), json!({ "created": unix(), "last": unix(), "ip": ip, "agent": agent.chars().take(160).collect::<String>() }));
             self.save(&g.1);
         }
@@ -129,8 +137,10 @@ impl Auth {
         }
     }
 
+    /// Log every device out and lift all login lockouts (used from the Mac and after a password change).
     pub fn revoke_all(&self) {
         let mut g = self.inner.lock().unwrap();
+        g.0.clear();
         g.1.clear();
         self.save(&g.1);
     }
@@ -157,32 +167,26 @@ impl Auth {
         secure_eq(&digest(password, p[2], p[1].parse().unwrap_or(ITERATIONS)), p[3])
     }
 
-    fn fail(&self, ip: &str) -> usize {
+    /// Count one attempt from `ip` (and toward the all-address limit) before checking the password.
+    /// Ok(attempts left for this address after this one), or Err(minutes to wait) when locked.
+    fn reserve_attempt(&self, ip: &str) -> Result<usize, u64> {
+        let window = Duration::from_secs(LOCK_MINUTES * 60);
         let mut g = self.inner.lock().unwrap();
-        let list = g.0.entry(ip.to_string()).or_default();
-        list.retain(|t| t.elapsed() < Duration::from_secs(LOCK_MINUTES * 60));
-        list.push(Instant::now());
-        log(tr!("Неудачная попытка входа с {ip}", ip = ip));
-        MAX_FAILS.saturating_sub(list.len())
-    }
-
-    fn locked_for(&self, ip: &str) -> Option<u64> {
-        let mut g = self.inner.lock().unwrap();
-        let list = g.0.entry(ip.to_string()).or_default();
-        list.retain(|t| t.elapsed() < Duration::from_secs(LOCK_MINUTES * 60));
-        if list.len() < MAX_FAILS {
-            return None;
+        for (key, max) in [(ip, MAX_FAILS), (ALL, MAX_FAILS_ALL)] {
+            let list = g.0.entry(key.to_string()).or_default();
+            list.retain(|t| t.elapsed() < window);
+            if list.len() >= max {
+                return Err((window.as_secs_f64() - list[0].elapsed().as_secs_f64()).div_euclid(60.0) as u64 + 1);
+            }
         }
-        Some(((LOCK_MINUTES * 60) as f64 - list[0].elapsed().as_secs_f64()).div_euclid(60.0) as u64 + 1)
+        g.0.get_mut(ALL).unwrap().push(Instant::now());
+        let list = g.0.get_mut(ip).unwrap();
+        list.push(Instant::now());
+        Ok(MAX_FAILS - list.len())
     }
 
     fn save(&self, sessions: &Map<String, Value>) {
-        let _ = std::fs::write(&self.path, Value::Object(sessions.clone()).to_string());
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = std::fs::set_permissions(&self.path, std::fs::Permissions::from_mode(0o600));
-        }
+        let _ = write_private(&self.path, Value::Object(sessions.clone()).to_string());
     }
 }
 
@@ -216,7 +220,41 @@ mod tests {
         assert!(a.login("correct horse", "10.0.0.3", "").unwrap_err().contains("Слишком много"));
         a.logout(&tok);
         assert!(!a.valid(&tok));
-        assert!(is_local("127.0.0.1") && !is_local("192.168.1.5"));
+    }
+
+    #[test]
+    fn lockout_holds_under_parallel_attempts() {
+        let store = crate::store::temp_store("auth-par");
+        let dir = std::env::temp_dir().join(format!("w1ss-auth-par-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let a = Arc::new(Auth::new(store.clone(), dir.join("sessions.json")));
+        // 1000 rounds instead of 200 000 keeps the many checks below fast; the counting logic is the same
+        let mut m = Map::new();
+        m.insert("auth_hash".into(), json!(format!("pbkdf2-sha256$1000$abc${}", digest("correct horse", "abc", 1000))));
+        store.update_config(&m);
+        // 20 guesses at once from one address: only MAX_FAILS may reach the password check
+        let checked: Vec<bool> = (0..20)
+            .map(|_| {
+                let a = a.clone();
+                std::thread::spawn(move || a.login("bad", "10.0.0.9", "").unwrap_err().contains("Неверный"))
+            })
+            .collect::<Vec<_>>()
+            .into_iter()
+            .map(|h| h.join().unwrap())
+            .collect();
+        assert_eq!(checked.iter().filter(|c| **c).count() + 1, MAX_FAILS); // the 5th says "too many" itself
+        assert!(a.login("correct horse", "10.0.0.9", "").unwrap_err().contains("Слишком много"));
+        // cycling addresses runs into the all-address limit
+        let mut ip = 0;
+        while a.login("bad", &format!("10.0.1.{ip}"), "").is_err_and(|e| !e.contains("Слишком много попыток. Попробуйте"))
+        {
+            ip += 1;
+        }
+        assert!(ip < MAX_FAILS_ALL);
+        // now even the owner is locked out everywhere, until the Mac lifts it
+        assert!(a.login("correct horse", "10.0.2.1", "").is_err());
+        a.revoke_all();
+        assert!(a.login("correct horse", "10.0.0.9", "").is_ok());
     }
 
     #[test]

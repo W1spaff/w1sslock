@@ -2,7 +2,7 @@
 //! app window (custom w1ss:// scheme — always "this Mac") and the optional HTTPS server for the phone on the home
 //! network (port 4601, password + session cookie).
 use crate::app::App;
-use crate::auth::{self, COOKIE};
+use crate::auth::COOKIE;
 use crate::importer::b64decode;
 use crate::tls;
 use crate::tr;
@@ -12,6 +12,8 @@ use serde_json::{json, Map, Value};
 use std::sync::{Arc, Mutex};
 
 pub const LAN_PORT: u16 = 4601;
+const MAX_BODY_SESSION: usize = 1024 * 1024;
+const MAX_BODY_NO_SESSION: usize = 64 * 1024;
 
 pub struct Req {
     pub method: String,
@@ -160,18 +162,28 @@ impl Api {
         let header = |n: &str| rq.headers().iter().find(|h| h.field.as_str().as_str().eq_ignore_ascii_case(n)).map(|h| h.value.as_str().to_string());
         let cookie = header("Cookie").and_then(|c| cookie_value(&c, COOKIE));
         let agent = header("User-Agent").unwrap_or_default();
+        // Nothing a phone sends is large (bank imports are Mac-only), and before login only the password is.
+        // The limit is enforced while reading, so a chunked upload (no length header) cannot grow without bound.
+        let max = if cookie.as_deref().is_some_and(|t| self.app.auth.valid(t)) { MAX_BODY_SESSION } else { MAX_BODY_NO_SESSION };
         let mut body = vec![];
-        if rq.body_length().unwrap_or(0) > 25 * 1024 * 1024 {
-            let _ = rq.respond(tiny_http::Response::from_string("Too large").with_status_code(413));
+        let read = std::io::Read::read_to_end(&mut std::io::Read::take(rq.as_reader(), max as u64 + 1), &mut body);
+        let refuse = |status: u16, msg: &str| tiny_http::Response::from_string(msg).with_status_code(status);
+        if rq.body_length().unwrap_or(0) > max || read.as_ref().is_ok_and(|n| *n > max) {
+            let _ = rq.respond(refuse(413, "Too large"));
             return;
         }
-        let _ = std::io::Read::read_to_end(rq.as_reader(), &mut body);
+        if read.is_err() {
+            let _ = rq.respond(refuse(400, "Bad request")); // never act on a body that was cut off
+            return;
+        }
         let req = Req {
             method: rq.method().as_str().to_uppercase(),
             path,
             query: parse_query(&query),
             body,
-            local: auth::is_local(&ip),
+            // Never "this Mac": the app window uses the w1ss:// scheme. A browser on the Mac reaching this
+            // server through localhost must log in like a phone, so a web page there can't act as the Mac.
+            local: false,
             ip,
             agent,
             cookie,
@@ -212,13 +224,12 @@ impl Api {
             return match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.api(req))) {
                 Ok(Ok(r)) => r,
                 Ok(Err(e)) => Resp::err(400, &e),
-                Err(p) => Resp::err(
-                    500,
-                    &p.downcast_ref::<String>()
-                        .cloned()
-                        .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string()))
-                        .unwrap_or_else(|| "internal error".into()),
-                ),
+                Err(p) => {
+                    // the details go to the log on the Mac, never to the client
+                    let detail = p.downcast_ref::<String>().cloned().or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default();
+                    log(format!("internal error in {} {}: {detail}", req.method, req.path));
+                    Resp::err(500, "internal error")
+                }
             };
         }
         if req.path == "/w1sslock-ca.crt" {
@@ -354,7 +365,8 @@ impl Api {
                 j(json!({ "password_set": app.auth.password_set(), "lan_access": cfg["lan_access"], "running": running,
                           "error": *self.lan.error.lock().unwrap(), "port": LAN_PORT, "urls": urls,
                           "fingerprint": if running { self.lan.cert_pem.lock().unwrap().as_deref().map(tls::fingerprint_pem) } else { None },
-                          "ca_fingerprint": if running { app.tls.ca_fingerprint() } else { None }, "sessions": app.auth.sessions() }))
+                          "ca_fingerprint": if running { app.tls.ca_fingerprint() } else { None }, "sessions": app.auth.sessions(),
+                          "root_constrained": app.tls.root_constrained() }))
             }
             ("POST", "/api/auth/password") => {
                 self.mac_only(req)?;
@@ -379,15 +391,43 @@ impl Api {
             }
             ("POST", "/api/auth/revoke") => {
                 self.mac_only(req)?;
-                app.auth.revoke_all();
+                app.auth.revoke_all(); // also lifts login lockouts, so a flood of wrong passwords can't keep the phone out
+                Ok(Resp::ok())
+            }
+            ("POST", "/api/auth/new-root") => {
+                // a fresh root certificate (limited to home-network names); the phone must install it again
+                self.mac_only(req)?;
+                if body.s("confirm") != "NEW" {
+                    return Err(tr!("Для замены сертификата подтвердите действие"));
+                }
+                let lan = self.lan_running();
+                self.stop_lan();
+                let made = app.tls.new_root();
+                if let Err(e) = &made {
+                    *self.lan.error.lock().unwrap() = Some(e.clone()); // shown on the Mac; the old root is kept if it survived
+                }
+                if lan {
+                    // the old listener may need a moment to let go of the port
+                    let mut res = self.start_lan();
+                    for _ in 0..10 {
+                        if res.is_ok() {
+                            break;
+                        }
+                        std::thread::sleep(std::time::Duration::from_millis(200));
+                        res = self.start_lan();
+                    }
+                    res?;
+                }
+                made?; // phone access is back on either way; now report the failure
                 Ok(Resp::ok())
             }
             ("GET", "/api/settings") => j(app.settings_payload()),
             ("POST", "/api/settings") => {
-                app.save_settings(&body);
-                Ok(Resp::ok())
+                let ignored = app.save_settings(&body, req.local);
+                j(json!({ "ok": true, "ignored": ignored }))
             }
             ("POST", "/api/reset") => {
+                self.mac_only(req)?;
                 app.store.reset_account();
                 log(tr!("Виртуальный счёт сброшен пользователем"));
                 Ok(Resp::ok())
@@ -399,7 +439,11 @@ impl Api {
             ("GET", "/api/stats") => j(app.stats()),
             ("GET", "/api/notify") => j(app.notify_payload()),
             ("POST", "/api/notify/test") => j(app.notify_test(&body)?),
-            ("POST", "/api/notify/telegram-chat") => j(app.telegram_chat()?),
+            ("POST", "/api/notify/telegram-chat") => {
+                // it saves where Telegram notifications go: Mac-only, like the chat field in settings
+                self.mac_only(req)?;
+                j(app.telegram_chat()?)
+            }
             ("GET", "/api/market") => j(app.market_payload()),
             ("GET", "/api/market/ticker") => j(app.ticker_payload(&q.s("t"))?),
             ("POST", "/api/market/watch") => {
@@ -420,8 +464,14 @@ impl Api {
                 app.update_account(&body)?;
                 Ok(Resp::ok())
             }
-            ("POST", "/api/finance/import/preview") => j(app.import_preview(&body)?),
-            ("POST", "/api/finance/import/commit") => j(app.import_commit(&body)?),
+            ("POST", "/api/finance/import/preview") => {
+                self.mac_only(req)?;
+                j(app.import_preview(&body)?)
+            }
+            ("POST", "/api/finance/import/commit") => {
+                self.mac_only(req)?;
+                j(app.import_commit(&body)?)
+            }
             ("POST", "/api/finance/ask") => j(app.ask(&body)?),
             ("POST", "/api/finance/categorize") => j(app.categorize_now()),
             // ---- desktop app only: CSV exports are saved to ~/Downloads and shown in Finder

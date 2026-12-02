@@ -115,7 +115,8 @@ fn show_main(app: &tauri::AppHandle, path: Option<&str>) {
 
 fn main() {
     let dir = data_dir();
-    let _ = std::fs::create_dir_all(&dir);
+    // bank transactions, keys and logs live here: only this user may open the folder
+    make_private_dir(&dir);
     set_log_file(dir.join("w1sslock.log"));
     let core = app::App::new(dir.clone());
     let cfg = core.store.config();
@@ -128,7 +129,9 @@ fn main() {
             log(tr!("Ошибка цикла: {e}", e = e));
         }
     }
-    // developer check only: W1SS_DEBUG_HTTP=4610 serves the same handler on http://127.0.0.1:4610 (never on the network)
+    // developer check only, debug builds only: W1SS_DEBUG_HTTP=4610 serves the same handler on http://127.0.0.1:4610
+    // (never on the network). Like the phone server it treats nobody as "this Mac", so it needs a login.
+    #[cfg(debug_assertions)]
     if let Ok(port) = std::env::var("W1SS_DEBUG_HTTP").map(|p| p.parse::<u16>().unwrap_or(4610)) {
         if let Ok(server) = tiny_http::Server::http(("127.0.0.1", port)) {
             let api = api.clone();

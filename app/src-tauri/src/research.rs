@@ -327,7 +327,7 @@ pub fn parse(xml: &str, source: &str) -> Vec<Value> {
                 .or_else(|| cap(r"(?s)<updated>(.*?)</updated>", b))
                 .or_else(|| cap(r"(?s)<published>(.*?)</published>", b))
                 .unwrap_or_default();
-            Some(json!({ "id": id_for(&link), "source": source, "title": title, "url": link,
+            Some(json!({ "id": id_for(&link), "source": source, "title": title, "url": if is_web_url(&link) { link.as_str() } else { "" },
                          "published_at": iso_at(parse_time(&date).unwrap_or_else(now)), "text": clean(&body).chars().take(3500).collect::<String>() }))
         })
         .collect()

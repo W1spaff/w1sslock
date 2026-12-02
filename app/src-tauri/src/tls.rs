@@ -4,7 +4,10 @@
 use crate::importer::b64decode;
 use crate::tr;
 use crate::util::*;
-use rcgen::{BasicConstraints, CertificateParams, DistinguishedName, DnType, ExtendedKeyUsagePurpose, IsCa, KeyPair, KeyUsagePurpose, SanType};
+use rcgen::{
+    BasicConstraints, CertificateParams, CidrSubnet, DistinguishedName, DnType, ExtendedKeyUsagePurpose, GeneralSubtree, IsCa, KeyPair,
+    KeyUsagePurpose, NameConstraints, SanType,
+};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -13,12 +16,28 @@ pub struct Tls {
     dir: PathBuf,
 }
 
-fn private(p: &Path) {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o600));
+/// The names a W1ssLock root may vouch for: this Mac on the home network, never a real website.
+/// Covers every name the leaf certificate uses (localhost, <host>.local, private and 100.64/10 addresses).
+fn home_network_only() -> NameConstraints {
+    let v4 = |a: [u8; 4], prefix: u8| GeneralSubtree::IpAddress(CidrSubnet::from_v4_prefix(a, prefix));
+    NameConstraints {
+        permitted_subtrees: vec![
+            GeneralSubtree::DnsName("localhost".into()),
+            GeneralSubtree::DnsName("local".into()),
+            v4([127, 0, 0, 0], 8),
+            v4([10, 0, 0, 0], 8),
+            v4([172, 16, 0, 0], 12),
+            v4([192, 168, 0, 0], 16),
+            v4([100, 64, 0, 0], 10),
+        ],
+        excluded_subtrees: vec![],
     }
+}
+
+/// 100.64.0.0/10, the shared range used by carrier NAT and Tailscale (not the rest of 100.x, which is public)
+fn is_shared(a: std::net::Ipv4Addr) -> bool {
+    let o = a.octets();
+    o[0] == 100 && (64..128).contains(&o[1])
 }
 
 pub fn local_ips() -> Vec<String> {
@@ -30,7 +49,7 @@ pub fn local_ips() -> Vec<String> {
         let Some(rest) = l.strip_prefix("inet ") else { continue };
         let ip = rest.split_whitespace().next().unwrap_or("");
         let Ok(a) = ip.parse::<std::net::Ipv4Addr>() else { continue };
-        if !a.is_loopback() && (a.is_private() || ip.starts_with("100.")) && !ips.contains(&ip.to_string()) {
+        if !a.is_loopback() && (a.is_private() || is_shared(a)) && !ips.contains(&ip.to_string()) {
             ips.push(ip.to_string());
         }
     }
@@ -68,7 +87,9 @@ impl Tls {
         Tls { dir: data_dir.join("tls") }
     }
 
-    fn ca_params(cn: &str) -> CertificateParams {
+    /// `constrained`: limited to home-network names. Roots made before this existed are rebuilt without it, so
+    /// the certificates they sign still match the root already installed on the phone.
+    fn ca_params(cn: &str, constrained: bool) -> CertificateParams {
         let mut p = CertificateParams::default();
         let mut dn = DistinguishedName::new();
         dn.push(DnType::CommonName, cn);
@@ -78,6 +99,9 @@ impl Tls {
         p.key_usages = vec![KeyUsagePurpose::KeyCertSign, KeyUsagePurpose::CrlSign];
         p.not_before = days_from_now(-1);
         p.not_after = days_from_now(3650);
+        if constrained {
+            p.name_constraints = Some(home_network_only());
+        }
         p
     }
 
@@ -92,18 +116,21 @@ impl Tls {
             if m.i("not_after") - chrono::Utc::now().timestamp() > 60 * 86_400 {
                 if let Ok(key) = KeyPair::from_pem(&kpem) {
                     // same subject + same key = a certificate that signs leaves the installed root accepts
-                    let ca = Self::ca_params(&m.s("cn")).self_signed(&key).map_err(|e| e.to_string())?;
+                    let ca = Self::ca_params(&m.s("cn"), m.b("constrained")).self_signed(&key).map_err(|e| e.to_string())?;
                     return Ok((ca, key, pem));
                 }
             }
         }
         let cn = format!("W1ssLock root {}", host_name());
         let key = KeyPair::generate().map_err(|e| e.to_string())?;
-        let ca = Self::ca_params(&cn).self_signed(&key).map_err(|e| e.to_string())?;
-        std::fs::write(&key_p, key.serialize_pem()).map_err(|e| e.to_string())?;
-        private(&key_p);
+        let ca = Self::ca_params(&cn, true).self_signed(&key).map_err(|e| e.to_string())?;
+        write_private(&key_p, key.serialize_pem()).map_err(|e| e.to_string())?;
         std::fs::write(&cert_p, ca.pem()).map_err(|e| e.to_string())?;
-        std::fs::write(&meta_p, json!({ "cn": cn, "not_after": (chrono::Utc::now() + chrono::Duration::days(3650)).timestamp() }).to_string()).ok();
+        std::fs::write(
+            &meta_p,
+            json!({ "cn": cn, "constrained": true, "not_after": (chrono::Utc::now() + chrono::Duration::days(3650)).timestamp() }).to_string(),
+        )
+        .ok();
         let pem = ca.pem();
         Ok((ca, key, pem))
     }
@@ -152,12 +179,34 @@ impl Tls {
         p.not_after = days_from_now(397); // phones refuse longer-lived server certificates
         let key = KeyPair::generate().map_err(|e| e.to_string())?;
         let cert = p.signed_by(&key, &ca, &ca_key).map_err(|e| e.to_string())?;
-        std::fs::write(&key_p, key.serialize_pem()).map_err(|e| e.to_string())?;
-        private(&key_p);
+        write_private(&key_p, key.serialize_pem()).map_err(|e| e.to_string())?;
         std::fs::write(&cert_p, cert.pem()).map_err(|e| e.to_string())?;
         std::fs::write(&meta_p, json!({ "ips": ips, "not_after": (chrono::Utc::now() + chrono::Duration::days(397)).timestamp() }).to_string()).ok();
         log(tr!("Создан сертификат HTTPS для домашней сети"));
         Ok((cert.pem(), key.serialize_pem()))
+    }
+
+    /// Replace the root (and the server certificate it signed) with a new one limited to home-network names.
+    /// Phones must install the new root once; the old one stops working for W1ssLock.
+    pub fn new_root(&self) -> Result<(), String> {
+        for f in ["ca.pem", "ca-key.pem", "ca.json", "cert.pem", "key.pem", "cert.json"] {
+            let p = self.dir.join(f);
+            if p.exists() {
+                std::fs::remove_file(&p).map_err(|e| e.to_string())?;
+            }
+        }
+        self.ensure_cert()?;
+        log(tr!("Создан новый корневой сертификат — установите его на телефоне заново"));
+        Ok(())
+    }
+
+    /// Whether the root is limited to home-network names (roots made before this existed are not)
+    /// No root yet counts as limited: the first one will be.
+    pub fn root_constrained(&self) -> bool {
+        match std::fs::read_to_string(self.dir.join("ca.json")) {
+            Ok(t) => serde_json::from_str::<Value>(&t).ok().is_some_and(|m| m.b("constrained")),
+            Err(_) => true,
+        }
     }
 
     pub fn cert_fingerprint(&self) -> Option<String> {
@@ -183,6 +232,19 @@ mod tests {
         assert_eq!(c, c2, "leaf is reused while fresh");
         assert_eq!(ca1, t.ca_pem().unwrap(), "root stays the same");
         assert_eq!(t.cert_fingerprint().unwrap().len(), 32 * 3 - 1);
+        // a new root carries the Name Constraints extension (OID 2.5.29.30), and its private keys are 0600
+        let der = b64decode(&ca1.lines().filter(|l| !l.starts_with("-----")).collect::<String>());
+        assert!(der.windows(3).any(|w| w == [0x55, 0x1d, 0x1e]), "root is limited to home-network names");
+        assert!(t.root_constrained());
+        let old_ca_fp = t.ca_fingerprint();
+        t.new_root().unwrap();
+        assert_ne!(t.ca_fingerprint(), old_ca_fp, "a new root replaces the old one");
+        assert!(is_shared("100.100.1.2".parse().unwrap()) && !is_shared("100.1.2.3".parse().unwrap()));
+        #[cfg(unix)]
+        for f in ["ca-key.pem", "key.pem"] {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(dir.join("tls").join(f)).unwrap().permissions().mode() & 0o777, 0o600);
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

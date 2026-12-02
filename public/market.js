@@ -48,14 +48,14 @@
       </div>
       ${q ? `<div class="mk-price">${usd(q.price)} <span class="${cls(ch)}" style="font-size:16px">${pct(ch)}</span></div>
         <div class="muted small">${q.fresh ? T('биржа открыта') : T('биржа закрыта — последняя цена')} · ${T('обновлено {t}', { t: time(q.time) })}</div>` : '<div class="muted">Нет цены (нужен ключ Finnhub)</div>'}
-      <div class="mk-links">${broker ? `<a class="broker" href="${esc(broker)}" target="_blank" rel="noopener">Открыть у брокера ↗</a>` : ''}
+      <div class="mk-links">${broker ? `<a class="broker" href="${safeUrl(broker)}" target="_blank" rel="noopener">Открыть у брокера ↗</a>` : ''}
         ${LINKS(t).map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div>`;
     $('#mkWatch').onclick = async () => { await api('/api/market/watch', { method: 'POST', body: JSON.stringify({ ticker: t, on: !d.watched }) }); await loadList(); loadTicker(t); };
     renderChart(t);
     renderApp(d);
     renderRecs(d.recommendations);
     $('#mkNews').innerHTML = d.company_news.length ? d.company_news.map(n => `<div style="padding:6px 0;border-top:1px solid var(--line)">
-      <a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.headline)}</a><div class="muted small">${esc(n.source)} · ${ago(n.time)}</div></div>`).join('')
+      <a href="${safeUrl(n.url)}" target="_blank" rel="noopener">${esc(n.headline)}</a><div class="muted small">${esc(n.source)} · ${ago(n.time)}</div></div>`).join('')
       : `<div class="empty">${list && list.prices_available ? 'Нет новостей от проверенных изданий за неделю (у ETF новостей компании нет).' : 'Нужен ключ Finnhub.'}</div>`;
   }
 

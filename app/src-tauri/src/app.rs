@@ -35,6 +35,45 @@ use std::time::{Duration, Instant};
 
 pub type R<T> = Result<T, String>;
 
+/// The only settings a phone may change. Everything else (keys, notification targets, broker link, AI engine and
+/// limits, price mode, data import window) stays Mac-only. A new setting is Mac-only until it is added here.
+const PHONE_SETTINGS: &[&str] = &[
+    "language",
+    "start_capital_eur",
+    "monthly_target_eur",
+    "monthly_stretch_eur",
+    "position_size_eur",
+    "max_open_positions",
+    "hold_minutes",
+    "take_profit_pct",
+    "stop_loss_pct",
+    "fee_pct_per_side",
+    "min_confidence",
+    "learning_mode",
+    "max_signal_age_min",
+    "max_premove_pct",
+    "daily_loss_limit_eur",
+    "max_trades_per_day",
+    "event_pause_min",
+    "corroboration_window_min",
+    "min_independent_sources",
+    "notify_econ",
+    "notify_news",
+    "notify_news_min_importance",
+    "notify_digest_min_importance",
+    "notify_trades",
+    "notify_trade_min_eur",
+    "notify_trade_instant_eur",
+    "notify_morning",
+    "notify_morning_hour",
+    "notify_daily",
+    "notify_daily_hour",
+    "notify_weekly",
+    "notify_quiet_from",
+    "notify_quiet_to",
+    "notify_max_per_hour",
+];
+
 static TICKER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Z.\-]{1,10}$").unwrap());
 static MONTH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d{4}-\d{2}$").unwrap());
 static CUR3: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Z]{3}$").unwrap());
@@ -737,11 +776,35 @@ impl App {
         cfg
     }
 
-    pub fn save_settings(&self, body: &Value) {
+    /// `local`: the request comes from the Mac itself. A phone may only change the settings in PHONE_SETTINGS
+    /// (trading limits, notification switches and times, language): never keys, where notifications go, the
+    /// broker link, the AI engine or the price mode. Returns the keys that were ignored, so the phone can say so.
+    pub fn save_settings(&self, body: &Value, local: bool) -> Vec<String> {
         let mut changes = body.as_object().cloned().unwrap_or_default();
+        let mut ignored = vec![];
+        if !local {
+            // the settings form sends every field; only report the Mac-only ones the phone actually tried to change
+            let current = self.store.config();
+            changes.retain(|k, v| {
+                let ok = PHONE_SETTINGS.contains(&k.as_str());
+                let masked = v.as_str().is_some_and(|s| s.starts_with("••••"));
+                // secrets are never compared with the stored value: that would let a phone confirm a guessed key
+                let secret = SECRET_KEYS.contains(&k.as_str());
+                let tried = if secret { v.as_str().is_some_and(|s| !s.is_empty()) } else { current.get(k) != Some(&*v) };
+                if !ok && !masked && tried {
+                    ignored.push(k.clone());
+                }
+                ok
+            });
+        }
         for k in SECRET_KEYS {
             if changes.get(*k).and_then(|v| v.as_str()).map(|s| s.starts_with("••••")).unwrap_or(false) {
                 changes.remove(*k);
+            }
+        }
+        if let Some(t) = changes.get("broker_url_template").and_then(|v| v.as_str()) {
+            if !t.is_empty() && !is_web_url(t) {
+                changes.remove("broker_url_template"); // only http(s) links, never javascript: or file:
             }
         }
         changes.remove("auth_hash");
@@ -761,6 +824,7 @@ impl App {
             log(tr!("Режим цен изменён — виртуальный счёт сброшен, чтобы не смешивать демо и реальные данные"));
         }
         self.wake();
+        ignored
     }
 
     pub fn add_holding(&self, b: &Value) -> R<()> {

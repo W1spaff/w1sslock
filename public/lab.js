@@ -90,7 +90,7 @@
       const finding = (LANG === 'en' ? x.finding_en : x.finding_ru) || x.finding_en;
       return `<div class="rs-item"><div class="small muted">${esc(x.source)} · ${time(x.published_at)}${ev ? ` · <span class="tag ${ev[0]}">${T(ev[1])}</span>` : ''}${x.question ? ` · ${esc(T(d.questions[x.question] || x.question))}` : ` · <span class="tag">${T(x.failed ? 'не удалось разобрать' : 'ждёт разбора')}</span>`}</div>
         ${finding ? `<div><b>${esc(finding)}</b></div>` : ''}
-        <a class="small" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></div>`;
+        <a class="small" href="${safeUrl(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></div>`;
     }).join('') : `<div class="empty">${T('Ничего не найдено.')}</div>`;
     $('#libSources').innerHTML = table(['Источник', 'Статей', 'Разобрано', 'Про торговлю', 'Последняя'],
       d.by_source.map(s => [esc(s.source), s.articles, s.read, s.relevant, time(s.latest)]), [1, 2, 3]);

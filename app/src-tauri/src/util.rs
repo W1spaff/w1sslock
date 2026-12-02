@@ -16,7 +16,23 @@ static LINES: LazyLock<Mutex<VecDeque<String>>> = LazyLock::new(|| Mutex::new(Ve
 static LOG_FILE: OnceLock<PathBuf> = OnceLock::new();
 
 pub fn set_log_file(p: PathBuf) {
+    // an older log may have been created readable by everyone: tighten it to this user only
+    #[cfg(unix)]
+    if p.exists() {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600));
+    }
     let _ = LOG_FILE.set(p);
+}
+
+/// Make a folder reachable by this user only (0700). Every file inside is then private too, whatever its own mode.
+pub fn make_private_dir(dir: &std::path::Path) {
+    let _ = std::fs::create_dir_all(dir);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
+    }
 }
 
 pub fn log(msg: impl AsRef<str>) {
@@ -30,7 +46,7 @@ pub fn log(msg: impl AsRef<str>) {
     }
     println!("{line}");
     if let Some(p) = LOG_FILE.get() {
-        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(p) {
+        if let Ok(mut f) = private_options().append(true).open(p) {
             let _ = writeln!(f, "{line}");
         }
     }
@@ -92,13 +108,14 @@ pub fn http(method: &str, url: &str, headers: &[(&str, String)], body: Option<St
     if let Some(b) = body {
         req = req.body(b);
     }
-    let res = req.send().map_err(|e| short_err(&e.to_string()))?;
+    // without_url: reqwest puts the URL into its error text, and some URLs hold tokens (Telegram, CallMeBot)
+    let res = req.send().map_err(|e| short_err(&e.without_url().to_string()))?;
     let code = res.status().as_u16();
     let mut map: HashMap<String, Vec<String>> = HashMap::new();
     for (k, v) in res.headers() {
         map.entry(k.as_str().to_lowercase()).or_default().push(v.to_str().unwrap_or("").to_string());
     }
-    let bytes = res.bytes().map_err(|e| short_err(&e.to_string()))?;
+    let bytes = res.bytes().map_err(|e| short_err(&e.without_url().to_string()))?;
     Ok(HttpResp { code, text: String::from_utf8_lossy(&bytes).into_owned(), headers: map })
 }
 
@@ -116,6 +133,35 @@ pub fn get_json(url: &str, headers: &[(&str, String)]) -> (u16, Value) {
 
 fn short_err(e: &str) -> String {
     e.chars().take(200).collect()
+}
+
+/// An http(s) link. Anything else (javascript:, file:, data:) is never stored or shown as a link.
+pub fn is_web_url(s: &str) -> bool {
+    url::Url::parse(s.trim()).map(|u| matches!(u.scheme(), "http" | "https") && u.host_str().is_some()).unwrap_or(false)
+}
+
+// ---------------------------------------------------------------- private files
+/// Open options that create a file readable by this user only (0600), so it is never briefly world-readable.
+pub fn private_options() -> std::fs::OpenOptions {
+    let mut o = std::fs::OpenOptions::new();
+    o.create(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600);
+    }
+    o
+}
+
+/// Write a whole file readable by this user only. An existing file is tightened to 0600 as well.
+pub fn write_private(path: &std::path::Path, data: impl AsRef<[u8]>) -> std::io::Result<()> {
+    let mut f = private_options().write(true).truncate(true).open(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+    }
+    f.write_all(data.as_ref())
 }
 
 // ---------------------------------------------------------------- text
@@ -511,6 +557,28 @@ pub fn fmt_signed(v: f64, d: usize) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn web_urls_only() {
+        assert!(is_web_url("https://www.wsj.com/a?b=1") && is_web_url("HTTP://example.com"));
+        for bad in ["javascript:alert(1)", " javascript:alert(1)", "data:text/html,x", "file:///etc/passwd", "/local", "", "https://"] {
+            assert!(!is_web_url(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn private_files() {
+        let p = std::env::temp_dir().join(format!("w1ss-private-{}", std::process::id()));
+        std::fs::write(&p, "old").unwrap(); // an existing world-readable file is tightened too
+        write_private(&p, "secret").unwrap();
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), "secret");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600);
+        }
+        let _ = std::fs::remove_file(&p);
+    }
+
     use super::*;
     #[test]
     fn lenient_dates_like_ruby() {

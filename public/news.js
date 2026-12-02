@@ -112,7 +112,7 @@
       : (a.image ? `<img class="rd-img" src="${esc(a.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '') +
         a.paragraphs.map(p => `<p class="rd-p">${esc(p)}</p>`).join('');
     $('#rdBody').innerHTML = header(s, idx, a.title) + body +
-      `<div class="rd-actions"><a class="btn primary" href="${esc(n.url)}" target="_blank" rel="noopener">${T('Открыть оригинал ↗')}</a>
+      `<div class="rd-actions"><a class="btn primary" href="${safeUrl(n.url)}" target="_blank" rel="noopener">${T('Открыть оригинал ↗')}</a>
        <button class="btn" id="rdClose2">${T('Закрыть')}</button></div>`;
   }
 
