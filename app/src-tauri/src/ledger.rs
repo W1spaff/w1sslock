@@ -221,3 +221,109 @@ impl Ledger {
         list
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::temp_store;
+
+    fn trade(id: &str, ticker: &str, dir: &str, size: f64, gross_pct: f64, fee_pct: f64, at: &str) -> Value {
+        let net = gross_pct - 2.0 * fee_pct;
+        json!({ "id": id, "ticker": ticker, "direction": dir, "size_eur": size, "gross_return_pct": gross_pct,
+                "net_return_pct": net, "pnl_eur": round(size * net / 100.0, 2), "fee_pct": fee_pct, "closed_at": at,
+                "entry_price": 100.0, "exit_price": 101.0, "exit_reason": "тейк-профит" })
+    }
+
+    fn ledger_with(trades: Vec<Value>, positions: Vec<Value>) -> Ledger {
+        let store = temp_store("ledger");
+        store.with(|s| {
+            s["account_started"] = json!("2026-01-01T00:00:00Z");
+            s["trades"] = json!(trades);
+            s["positions"] = json!(positions);
+        });
+        Ledger::new(store)
+    }
+
+    fn sample() -> Vec<Value> {
+        vec![
+            trade("a", "AAPL", "long", 1000.0, 2.0, 0.05, "2026-03-10T10:00:00Z"), // +20 gross, +19 net
+            trade("b", "XOM", "short", 500.0, -1.0, 0.05, "2026-03-11T10:00:00Z"), // -5 gross, -5.5 net
+            trade("c", "AAPL", "short", 800.0, 0.5, 0.10, "2026-04-02T10:00:00Z"), // +4 gross, +2.4 net
+        ]
+    }
+
+    #[test]
+    fn journal_running_balance_ends_at_start_plus_realised() {
+        let l = ledger_with(sample(), vec![]);
+        let j = l.journal("auto");
+        assert_eq!(j.len(), 7, "deposit + result and fee line per trade");
+        assert_eq!(j[0].s("type"), "deposit");
+        let total: f64 = j.iter().map(|e| e.f("amount")).sum();
+        assert_eq!(round(total, 2), 10_015.9);
+        assert_eq!(j.last().unwrap().f("balance"), 10_015.9);
+        assert_eq!(l.balance_sheet("auto").f("cash"), 10_015.9);
+    }
+
+    #[test]
+    fn fee_lines_carry_both_sides_of_costs() {
+        let l = ledger_with(sample(), vec![]);
+        let fees: Vec<f64> = l.journal("auto").iter().filter(|e| e.s("type") == "fees").map(|e| e.f("amount")).collect();
+        assert_eq!(fees, vec![-1.0, -0.5, -1.6]);
+    }
+
+    #[test]
+    fn balance_sheet_reconciles_gross_fees_and_realised() {
+        let pos = json!({ "ticker": "SPY", "size_eur": 2000.0, "unrealized_eur": -12.5 });
+        let b = ledger_with(sample(), vec![pos]).balance_sheet("auto");
+        assert_eq!((b.f("gross_profit"), b.f("gross_loss"), b.f("fees")), (24.0, -5.0, -3.1));
+        assert_eq!(round(b.f("gross_profit") + b.f("gross_loss") + b.f("fees"), 2), b.f("realized"));
+        assert_eq!(b.f("realized"), 15.9);
+        assert_eq!(b.f("free_cash"), 8_015.9, "money in open positions is not free");
+        assert_eq!(b.f("equity"), 10_003.4, "equity = cash + unrealized");
+        assert_eq!(b.f("return_pct"), 0.159);
+        assert_eq!(b.i("trades"), 3);
+    }
+
+    #[test]
+    fn monthly_statement_and_instruments_sum_to_realised() {
+        let l = ledger_with(sample(), vec![]);
+        let st = l.statement("auto", "month");
+        assert_eq!(st.len(), 2);
+        assert_eq!(st[0].s("period"), "2026-04", "newest first");
+        assert_eq!((st[1].f("net"), st[1].i("trades"), st[1].f("win_rate")), (13.5, 2, 50.0));
+        for p in &st {
+            assert_eq!(round(p.f("gross_profit") + p.f("gross_loss") + p.f("fees"), 2), p.f("net"));
+        }
+        let by = l.by_instrument("auto");
+        assert_eq!(by[0].s("instrument"), "XOM", "worst instrument first");
+        assert_eq!(by[1].f("net"), 21.4);
+        let realised = l.balance_sheet("auto").f("realized");
+        assert_eq!(round(st.iter().map(|p| p.f("net")).sum::<f64>(), 2), realised);
+        assert_eq!(round(by.iter().map(|p| p.f("net")).sum::<f64>(), 2), realised);
+    }
+
+    #[test]
+    fn empty_account_shows_only_the_deposit() {
+        let l = ledger_with(vec![], vec![]);
+        let b = l.balance_sheet("auto");
+        assert_eq!((b.f("cash"), b.f("realized"), b.i("trades")), (10_000.0, 0.0, 0));
+        assert_eq!(l.journal("auto").len(), 1);
+        assert!(l.statement("auto", "day").is_empty());
+    }
+
+    #[test]
+    fn demo_account_journal_matches_deal_profits() {
+        let store = temp_store("ledger-demo");
+        store.with(|s| {
+            s["mt"] = json!({ "account": { "deposit": 5000.0, "created_at": "2026-01-01T00:00:00Z" },
+                              "positions": [{ "margin": 300.0 }],
+                              "deals": [{ "id": 1, "symbol": "EURUSD", "profit": 42.5, "close_time": "2026-02-01T00:00:00Z", "reason": "tp" },
+                                        { "id": 2, "symbol": "XAUUSD", "profit": -17.25, "close_time": "2026-02-02T00:00:00Z", "reason": "sl" }] });
+        });
+        let l = Ledger::new(store);
+        assert_eq!(l.journal("demo").last().unwrap().f("balance"), 5_025.25);
+        let b = l.balance_sheet("demo");
+        assert_eq!((b.s("currency"), b.f("cash"), b.f("free_cash"), b.f("fees")), ("USD".to_string(), 5_025.25, 4_725.25, 0.0));
+        assert!(b["equity"].is_null(), "terminal values open demo positions itself");
+    }
+}

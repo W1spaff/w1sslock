@@ -493,3 +493,211 @@ impl Trader {
         Some(round(self.store.config().f("start_capital_eur") * q.price / b.f("price"), 2))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::market::Quote;
+    use crate::store::temp_store;
+    use std::collections::HashMap;
+    use std::sync::Mutex;
+
+    struct FakeMarket(Mutex<HashMap<String, f64>>);
+    impl Prices for FakeMarket {
+        fn quote(&self, t: &str) -> Option<Quote> {
+            self.0.lock().unwrap().get(t).map(|&p| Quote { price: p, prev_close: p, time: chrono::Utc::now(), fresh: true })
+        }
+        fn demo(&self) -> bool {
+            false
+        }
+        fn available(&self) -> bool {
+            true
+        }
+    }
+
+    fn setup(tag: &str, cfg: Value) -> (Arc<Store>, Arc<FakeMarket>, Trader) {
+        crate::testkit::install();
+        let store = temp_store(tag);
+        store.update_config(cfg.as_object().unwrap());
+        let market = Arc::new(FakeMarket(Mutex::new(HashMap::new())));
+        let learner = Arc::new(Learner::new(store.clone()));
+        let trader = Trader::new(store.clone(), market.clone(), learner);
+        (store, market, trader)
+    }
+
+    fn set_price(m: &FakeMarket, t: &str, p: f64) {
+        m.0.lock().unwrap().insert(t.into(), p);
+    }
+
+    /// An open position as try_open would store it (entry 100, TP ±2 %, SL ∓1 %, 0.05 % per side).
+    fn position(dir: &str, due_in_min: i64) -> Value {
+        let d = if dir == "long" { 1.0 } else { -1.0 };
+        json!({ "id": format!("p-{dir}"), "ticker": "AAPL", "direction": dir, "entry_price": 100.0, "size_eur": 1000.0,
+                "take_profit": 100.0 * (1.0 + d * 0.02), "stop_loss": 100.0 * (1.0 - d * 0.01), "fee_pct": 0.05,
+                "opened_at": iso(), "exit_due": iso_at(now() + chrono::Duration::minutes(due_in_min)), "rule": "x|AAPL|long" })
+    }
+
+    fn story() -> (Value, Value) {
+        let st = json!({ "key": "s1", "event_type": "sanctions", "headline": "h", "status": "verified", "first_seen": iso() });
+        let sg = json!({ "ticker": "AAPL", "direction": "short", "confidence": 0.9 });
+        (st, sg)
+    }
+
+    fn positions(store: &Store) -> Vec<Value> {
+        store.read(|s| s.arr("positions"))
+    }
+
+    fn trades(store: &Store) -> Vec<Value> {
+        store.read(|s| s.arr("trades"))
+    }
+
+    #[test]
+    fn cost_pct_uses_liquidity_tiers_then_settings() {
+        let cfg = json!({ "fee_pct_per_side": 0.2 });
+        assert_eq!(cost_pct("SPY", &cfg), 0.03);
+        assert_eq!(cost_pct("AAPL", &cfg), 0.05);
+        assert_eq!(cost_pct("BINANCE:BTCUSDT", &cfg), 0.10);
+        assert_eq!(cost_pct("ZZZZ", &cfg), 0.2);
+    }
+
+    #[test]
+    fn rule_key_joins_event_ticker_direction() {
+        assert_eq!(rule_key("sanctions", "XOM", "long"), "sanctions|XOM|long");
+    }
+
+    #[test]
+    fn learner_scales_rules_by_results() {
+        let store = temp_store("learn");
+        let l = Learner::new(store.clone());
+        let rec = |rule: &str, ret: f64| l.record(&json!({ "rule": rule, "net_return_pct": ret, "pnl_eur": ret * 10.0, "closed_at": iso() }));
+        for _ in 0..15 {
+            rec("lose|A|long", -0.2);
+        }
+        for _ in 0..5 {
+            rec("trial|A|long", -0.2);
+            rec("win|A|long", 0.5);
+        }
+        rec("win|A|long", -0.1); // 5 wins of 6, avg 0.4
+        let w = |r: &str| l.table().into_iter().find(|x| x.s("rule") == r).unwrap();
+        assert_eq!(w("lose|A|long").f("weight"), 0.0, "15 losing trades switch the rule off");
+        assert_eq!(w("trial|A|long").f("weight"), 0.5, "fewer losing trades halve the size");
+        assert_eq!(w("win|A|long").f("weight"), 1.4, "profitable rule grows by its average return");
+        assert_eq!(w("win|A|long").i("trades"), 6);
+        assert_eq!(w("win|A|long").f("pnl_eur"), 24.0);
+        assert_eq!(l.status("lose|A|long"), weight_for_stats(&json!({ "n": 15, "wins": 0, "sum_ret": -3.0 })).1);
+        assert_eq!(weight_for_stats(&json!({ "n": 5, "wins": 5, "sum_ret": 50.0 })).0, 2.0, "size boost capped at 2x");
+    }
+
+    #[test]
+    fn long_take_profit_closes_with_fees_on_both_sides() {
+        let (store, market, trader) = setup("tp", json!({}));
+        store.with(|s| arr_mut(s, "positions").push(position("long", 60)));
+        set_price(&market, "AAPL", 102.0);
+        trader.manage_positions();
+        assert!(positions(&store).is_empty());
+        let t = &trades(&store)[0];
+        assert_eq!(t.s("exit_reason"), "тейк-профит");
+        assert_eq!(t.f("gross_return_pct"), 2.0);
+        assert_eq!(t.f("net_return_pct"), 1.9, "0.05 % fee charged on entry and exit");
+        assert_eq!(t.f("pnl_eur"), 19.0);
+    }
+
+    #[test]
+    fn short_stop_loss_closes_on_price_rise_with_loss() {
+        let (store, market, trader) = setup("sl", json!({}));
+        store.with(|s| arr_mut(s, "positions").push(position("short", 60)));
+        set_price(&market, "AAPL", 101.0);
+        trader.manage_positions();
+        assert!(positions(&store).is_empty(), "stop hit must close the short");
+        let t = &trades(&store)[0];
+        assert_eq!(t.s("exit_reason"), "стоп-лосс");
+        assert_eq!(t.f("gross_return_pct"), -1.0);
+        assert_eq!(t.f("pnl_eur"), -11.0);
+    }
+
+    #[test]
+    fn short_gains_when_price_falls_and_stays_open_inside_band() {
+        let (store, market, trader) = setup("short", json!({}));
+        store.with(|s| arr_mut(s, "positions").push(position("short", 60)));
+        set_price(&market, "AAPL", 99.0);
+        trader.manage_positions();
+        let p = &positions(&store)[0];
+        assert_eq!(p.f("unrealized_pct"), 0.9, "short +1 % gross minus 2 x 0.05 % fees");
+        assert_eq!(p.f("unrealized_eur"), 9.0);
+        assert!(trades(&store).is_empty());
+        assert_eq!(trader.equity(), 10_009.0, "equity includes unrealized result");
+    }
+
+    #[test]
+    fn time_exit_closes_when_hold_is_over() {
+        let (store, market, trader) = setup("time", json!({}));
+        store.with(|s| arr_mut(s, "positions").push(position("long", -1)));
+        set_price(&market, "AAPL", 100.0);
+        trader.manage_positions();
+        let t = &trades(&store)[0];
+        assert_eq!(t.s("exit_reason"), "время вышло");
+        assert_eq!(t.f("pnl_eur"), -1.0, "flat trade still pays costs");
+    }
+
+    #[test]
+    fn try_open_sizes_new_rule_small_and_mirrors_short_targets() {
+        let (store, market, trader) = setup("open", json!({ "take_profit_pct": 2.0, "stop_loss_pct": 1.0 }));
+        set_price(&market, "AAPL", 200.0);
+        let (st, sg) = story();
+        trader.try_open(&st, &sg, &store.config());
+        let p = &positions(&store)[0];
+        assert_eq!(p.f("size_eur"), 250.0, "untested rule trades at 25 % of 1000");
+        assert_eq!(p.f("take_profit"), 196.0, "short take-profit is below entry");
+        assert_eq!(p.f("stop_loss"), 202.0, "short stop is above entry");
+        assert_eq!(p.f("fee_pct"), 0.05);
+        assert_eq!(p.s("rule"), "sanctions|AAPL|short");
+    }
+
+    #[test]
+    fn daily_loss_limit_blocks_new_trades() {
+        let (store, market, trader) = setup("dll", json!({ "daily_loss_limit_eur": 100 }));
+        set_price(&market, "AAPL", 200.0);
+        store.with(|s| arr_mut(s, "trades").push(json!({ "ticker": "MSFT", "pnl_eur": -100.0, "closed_at": iso() })));
+        let (st, sg) = story();
+        trader.try_open(&st, &sg, &store.config());
+        assert!(positions(&store).is_empty());
+    }
+
+    #[test]
+    fn open_losses_count_towards_daily_loss_limit() {
+        let (store, market, trader) = setup("dll2", json!({ "daily_loss_limit_eur": 100 }));
+        set_price(&market, "AAPL", 200.0);
+        store.with(|s| arr_mut(s, "positions").push(json!({ "ticker": "MSFT", "size_eur": 1000.0, "unrealized_eur": -120.0 })));
+        let (st, sg) = story();
+        trader.try_open(&st, &sg, &store.config());
+        assert_eq!(positions(&store).len(), 1, "no new position after open loss hits the limit");
+    }
+
+    #[test]
+    fn max_trades_and_max_open_positions_are_enforced() {
+        let (store, market, trader) = setup("caps", json!({ "learning_mode": false, "max_trades_per_day": 2, "max_open_positions": 5 }));
+        set_price(&market, "AAPL", 200.0);
+        store.with(|s| {
+            for _ in 0..2 {
+                arr_mut(s, "trades").push(json!({ "ticker": "MSFT", "pnl_eur": 5.0, "closed_at": iso() }));
+            }
+        });
+        let (st, sg) = story();
+        trader.try_open(&st, &sg, &store.config());
+        assert!(positions(&store).is_empty(), "daily trade cap reached");
+
+        store.with(|s| s["trades"] = json!([]));
+        store.update_config(json!({ "max_open_positions": 1 }).as_object().unwrap());
+        store.with(|s| arr_mut(s, "positions").push(json!({ "ticker": "MSFT", "size_eur": 100.0 })));
+        trader.try_open(&st, &sg, &store.config());
+        assert_eq!(positions(&store).len(), 1, "open-position cap reached");
+    }
+
+    #[test]
+    fn learning_mode_raises_caps_but_never_lowers_them() {
+        let cfg = |lm: bool, n: i64| json!({ "learning_mode": lm, "max_trades_per_day": n, "max_open_positions": n });
+        assert_eq!((Trader::max_trades(&cfg(true, 5)), Trader::max_open(&cfg(true, 5))), (40, 15));
+        assert_eq!((Trader::max_trades(&cfg(true, 99)), Trader::max_open(&cfg(true, 99))), (99, 99));
+        assert_eq!((Trader::max_trades(&cfg(false, 5)), Trader::max_open(&cfg(false, 5))), (5, 5));
+    }
+}
