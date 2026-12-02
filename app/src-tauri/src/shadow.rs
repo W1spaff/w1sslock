@@ -27,6 +27,7 @@ const WATCH_EVERY: Duration = Duration::from_secs(60);
 const WATCH_MAX: usize = 20;
 const WATCH_BATCH: usize = 4; // 4 a minute: each of the 20 every 5 min, without bursts that starve the trader's quotes
 const STRICT_Z: f64 = 3.3; // 95 % split over the 48 strategies (Bonferroni, two-sided)
+const OVERLAP_MIN: i64 = 60; // the longest horizon: tests on one ticker and side closer than this share a price move
 
 pub struct Shadow {
     store: Arc<Store>,
@@ -37,6 +38,10 @@ pub struct Shadow {
 
 fn sh(s: &Value) -> &Value {
     s.get("shadow").unwrap_or(&Value::Null)
+}
+
+fn samples_ref(s: &Value) -> &[Value] {
+    sh(s).get("samples").and_then(|v| v.as_array()).map(|a| a.as_slice()).unwrap_or(&[])
 }
 
 pub fn agg(rows: &[&Value]) -> Value {
@@ -50,11 +55,55 @@ pub fn stats(rets: &[f64]) -> Value {
     stats_z(rets, 1.96)
 }
 
+fn story_of(x: &Value) -> String {
+    if x.s("story").is_empty() {
+        x.s("id")
+    } else {
+        x.s("story")
+    }
+}
+
+/// First test per ticker and side within OVERLAP_MIN: later stories ride the same price move (and the trader
+/// would already hold it), so counting them again fakes certainty — one batch of 29 headlines once became 29 "tests".
+fn independent<'a>(rows: &[&'a Value]) -> Vec<&'a Value> {
+    let mut sorted: Vec<&Value> = rows.to_vec();
+    sorted.sort_by_key(|x| x.s("at"));
+    let mut last: std::collections::HashMap<(String, String), chrono::DateTime<chrono::Utc>> = Default::default();
+    sorted
+        .into_iter()
+        .filter(|x| {
+            let Some(t) = parse_time(&x.s("at")) else { return true };
+            let k = (x.s("ticker"), x.s("dir"));
+            if last.get(&k).map(|l| (t - *l).num_minutes() < OVERLAP_MIN).unwrap_or(false) {
+                return false;
+            }
+            last.insert(k, t);
+            true
+        })
+        .collect()
+}
+
+/// Independent results at one horizon for verified/single tests that pass `keep`, one per story.
+fn outcomes(samples: &[Value], h: i64, keep: impl Fn(&Value) -> bool) -> Vec<f64> {
+    let hs = h.to_string();
+    let rows: Vec<&Value> = samples
+        .iter()
+        .filter(|x| ["verified", "single"].contains(&x.s("variant").as_str()) && x.get("out").and_then(|o| o.get(&hs)).is_some() && keep(x))
+        .collect();
+    story_means(independent(&rows).into_iter().map(|x| (story_of(x), num(&x["out"][&hs]))).collect())
+}
+
+fn summary(v: &[f64]) -> Value {
+    let n = v.len();
+    json!({ "n": n, "avg": if n == 0 { 0.0 } else { round(v.iter().sum::<f64>() / n as f64, 3) },
+            "win_rate": if n == 0 { Value::Null } else { fnum(round(v.iter().filter(|r| **r > 0.0).count() as f64 * 100.0 / n as f64, 1)) } })
+}
+
 /// One net result per news story: tickers from one headline move together, so counting them separately fakes certainty.
 fn per_story(rows: &[&Value], hold: i64, tp: Option<f64>, sl: Option<f64>, cost: &dyn Fn(&Value) -> f64) -> Vec<f64> {
     let mut g: BTreeMap<String, (f64, f64)> = BTreeMap::new();
-    for x in rows {
-        let key = if x.s("story").is_empty() { x.s("id") } else { x.s("story") };
+    for x in independent(rows) {
+        let key = story_of(x);
         let e = g.entry(key).or_default();
         e.0 += Shadow::simulate(x, hold, tp, sl, cost(x));
         e.1 += 1.0;
@@ -86,7 +135,7 @@ fn grid(rows: &[&Value], cost: &dyn Fn(&Value) -> f64) -> Vec<Value> {
 
 /// Picks a strategy on the older stories, then requires it to stay positive on the newer ones it was not picked on.
 fn pick_proven(rows: &[Value], cost: &dyn Fn(&Value) -> f64) -> Option<Value> {
-    let story = |x: &Value| if x.s("story").is_empty() { x.s("id") } else { x.s("story") };
+    let story = story_of;
     let (mut order, mut seen): (Vec<String>, std::collections::HashSet<String>) = (vec![], Default::default());
     for x in rows {
         let k = story(x);
@@ -127,16 +176,17 @@ pub fn reality(samples: &[Value], controls: &[Value], horizon: i64) -> Value {
         .iter()
         .filter(|x| ["verified", "single"].contains(&x.s("variant").as_str()) && x.get("out").and_then(|o| o.get(&h)).is_some())
         .collect();
+    let rows = independent(&rows);
     let sign = |x: &Value| if x.s("dir") == "short" { -1.0 } else { 1.0 };
     let timed: Vec<&&Value> = rows.iter().filter(|x| x.f("pub_price") > 0.0 && x.f("entry") > 0.0).collect();
-    let before = story_means(timed.iter().map(|x| (x.s("story"), (x.f("entry") / x.f("pub_price") - 1.0) * 100.0 * sign(x))).collect());
-    let after = story_means(timed.iter().map(|x| (x.s("story"), num(&x["out"][&h]))).collect());
+    let before = story_means(timed.iter().map(|x| (story_of(x), (x.f("entry") / x.f("pub_price") - 1.0) * 100.0 * sign(x))).collect());
+    let after = story_means(timed.iter().map(|x| (story_of(x), num(&x["out"][&h]))).collect());
     let ctl: std::collections::HashMap<String, f64> =
         controls.iter().filter_map(|c| c.get("out").and_then(|o| o.get(&h)).map(|v| (c.s("pair"), num(v)))).collect();
     let paired: Vec<(&&Value, f64)> = rows.iter().filter_map(|x| ctl.get(&x.s("id")).map(|c| (x, *c))).collect();
-    let news = story_means(paired.iter().map(|(x, _)| (x.s("story"), num(&x["out"][&h]))).collect());
-    let control = story_means(paired.iter().map(|(x, c)| (x.s("story"), *c)).collect());
-    let diff = story_means(paired.iter().map(|(x, c)| (x.s("story"), num(&x["out"][&h]) - c)).collect());
+    let news = story_means(paired.iter().map(|(x, _)| (story_of(x), num(&x["out"][&h]))).collect());
+    let control = story_means(paired.iter().map(|(x, c)| (story_of(x), *c)).collect());
+    let diff = story_means(paired.iter().map(|(x, c)| (story_of(x), num(&x["out"][&h]) - c)).collect());
     let avg = |v: &[f64]| if v.is_empty() { Value::Null } else { json!(round(v.iter().sum::<f64>() / v.len() as f64, 3)) };
     json!({
         "horizon": horizon,
@@ -419,31 +469,16 @@ impl Shadow {
     }
 
     // ---------------------------------------------------------------- results used by the trader
+    /// The trader's evidence for one rule: independent stories only (see `independent`), not raw test counts.
     pub fn rule_result(&self, rule: &str, horizon: i64) -> Value {
-        self.store.read(|s| {
-            let st = sh(s).pointer(&format!("/stats/{}", rule.replace('~', "~0").replace('/', "~1"))).cloned().unwrap_or(Value::Null);
-            let h = horizon.to_string();
-            let rows: Vec<&Value> = ["verified", "single"].iter().filter_map(|v| st.get(*v).and_then(|x| x.get(&h))).collect();
-            agg(&rows)
-        })
+        self.store.read(|s| summary(&outcomes(samples_ref(s), horizon, |x| rule_key(&x.s("event"), &x.s("ticker"), &x.s("dir")) == rule)))
     }
 
     pub fn best_hold(&self, event: &str) -> Option<i64> {
         self.store.read(|s| {
-            let stats = sh(s).get("stats").and_then(|v| v.as_object()).cloned().unwrap_or_default();
-            let prefix = format!("{event}|");
             let mut best: Option<(i64, f64)> = None;
             for h in HORIZONS {
-                let hs = h.to_string();
-                let rows: Vec<&Value> = stats
-                    .iter()
-                    .filter(|(k, _)| k.starts_with(&prefix))
-                    .flat_map(|(_, v)| {
-                        let hs = &hs;
-                        ["verified", "single"].iter().filter_map(move |var| v.get(*var).and_then(|x| x.get(hs))).collect::<Vec<_>>()
-                    })
-                    .collect();
-                let a = agg(&rows);
+                let a = summary(&outcomes(samples_ref(s), h, |x| x.s("event") == event));
                 if a.i("n") >= MIN_SAMPLES * 2 && best.map(|b| a.f("avg") > b.1).unwrap_or(true) {
                     best = Some((h, a.f("avg")));
                 }
@@ -452,10 +487,12 @@ impl Shadow {
         })
     }
 
+    /// Single-source news may be traded only when its 15-minute result is above zero with 95 % confidence.
     pub fn single_source_ok(&self) -> bool {
-        let e = self.evidence();
-        let s = &e["by_variant"]["single"]["15"];
-        s.i("n") >= PROVEN_SAMPLES && s.f("avg") > 0.0
+        self.store.read(|s| {
+            let st = stats(&outcomes(samples_ref(s), 15, |x| x.s("variant") == "single"));
+            st.i("n") >= PROVEN_SAMPLES && st.f("lo") > 0.0
+        })
     }
 
     pub fn best_strategy(&self, event: &str) -> Option<Value> {
@@ -711,6 +748,34 @@ mod tests {
         let p = pick_proven(&rows, FREE).expect("a steady edge should be proven");
         assert_eq!(p.i("holdout_n"), 30);
         assert!(p.f("holdout_mean") > 0.0);
+    }
+
+    #[test]
+    fn stories_riding_the_same_move_count_once() {
+        let t0 = now() - chrono::Duration::hours(10);
+        let at = |m: i64| iso_at(t0 + chrono::Duration::minutes(m));
+        // 29 headlines in one minute on ITA long (the real 1 Dec batch), then two genuinely separate entries later
+        let mut rows: Vec<Value> = (0..29)
+            .map(|i| {
+                json!({ "id": format!("a{i}"), "story": format!("s{i}"), "event": "war", "ticker": "ITA", "dir": "long",
+                             "variant": "single", "at": at(0), "out": { "15": 0.4 } })
+            })
+            .collect();
+        for (i, m) in [(1, 30), (2, 90), (3, 200)] {
+            rows.push(json!({ "id": format!("b{i}"), "story": format!("t{i}"), "event": "war", "ticker": "ITA", "dir": "long",
+                              "variant": "single", "at": at(m), "out": { "15": 0.4 } }));
+        }
+        rows.push(json!({ "id": "c", "story": "u", "event": "war", "ticker": "ITA", "dir": "short", "variant": "single", "at": at(0), "out": { "15": -0.1 } }));
+        let longs = outcomes(&rows, 15, |x| x.s("dir") == "long");
+        assert_eq!(longs.len(), 3, "minute 0, 90 and 200 — minute 30 overlaps the first");
+        assert_eq!(outcomes(&rows, 15, |_| true).len(), 4, "the other side is its own test");
+        assert_eq!(outcomes(&rows, 5, |_| true).len(), 0, "no result at that horizon");
+
+        let store = crate::store::temp_store("shadow-indep");
+        store.with(|s| s["shadow"] = json!({ "samples": rows }));
+        let sh = Shadow::new(store, Arc::new(Tape));
+        assert_eq!(sh.rule_result("war|ITA|long", 15).i("n"), 3);
+        assert!(!sh.single_source_ok(), "4 independent stories are far from enough");
     }
 
     struct Tape;
