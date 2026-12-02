@@ -111,7 +111,11 @@ impl Notifier {
         }
         let id = a.s("id");
         let hits: Vec<Value> = self.store.read(|s| {
-            let seen: Vec<String> = s.pointer(&format!("/notify/kw_seen/{id}")).and_then(|v| v.as_array()).map(|a| a.iter().map(|x| x.as_str().unwrap_or("").to_string()).collect()).unwrap_or_default();
+            let seen: Vec<String> = s
+                .pointer(&format!("/notify/kw_seen/{id}"))
+                .and_then(|v| v.as_array())
+                .map(|a| a.iter().map(|x| x.as_str().unwrap_or("").to_string()).collect())
+                .unwrap_or_default();
             s.get("stories")
                 .and_then(|v| v.as_object())
                 .map(|o| {
@@ -120,7 +124,12 @@ impl Notifier {
                             if seen.contains(&st.s("key")) || minutes_since(&st.s("first_seen")) > 180.0 {
                                 return false;
                             }
-                            let text = ["headline", "summary_ru", "summary_en", "title_ru", "title_en", "description"].iter().map(|k| st.s(k)).collect::<Vec<_>>().join(" ").to_lowercase();
+                            let text = ["headline", "summary_ru", "summary_en", "title_ru", "title_en", "description"]
+                                .iter()
+                                .map(|k| st.s(k))
+                                .collect::<Vec<_>>()
+                                .join(" ")
+                                .to_lowercase();
                             words.iter().all(|w| text.contains(w))
                         })
                         .cloned()
@@ -174,7 +183,9 @@ impl Notifier {
                 continue;
             }
             let key = format!("{}|{}", e.s("time"), e.s("title"));
-            if self.store.read(|s| s.pointer("/notify/econ_done").and_then(|v| v.as_array()).map(|a| a.iter().any(|x| x.as_str() == Some(&key))).unwrap_or(false)) {
+            if self.store.read(|s| {
+                s.pointer("/notify/econ_done").and_then(|v| v.as_array()).map(|a| a.iter().any(|x| x.as_str() == Some(&key))).unwrap_or(false)
+            }) {
                 continue;
             }
             let k2 = key.clone();
@@ -202,7 +213,10 @@ impl Notifier {
     /// Sends to one channel or all; failed channels are retried later. Returns {channel: "ok" | error}.
     pub fn deliver(&self, text: &str, kind: &str, only: Option<&str>, attempt: usize) -> Value {
         let cfg = self.store.config();
-        let chans: Vec<String> = match only { Some(c) => vec![c.to_string()], None => self.channels(&cfg).iter().map(|c| c.to_string()).collect() };
+        let chans: Vec<String> = match only {
+            Some(c) => vec![c.to_string()],
+            None => self.channels(&cfg).iter().map(|c| c.to_string()).collect(),
+        };
         let mut results = serde_json::Map::new();
         for ch in &chans {
             let r = if let Some(f) = *self.fake.lock().unwrap() {
@@ -233,7 +247,11 @@ impl Notifier {
                                                   "due": iso_at(now() + chrono::Duration::minutes(RETRY_MINUTES[attempt])) }));
             }
         });
-        let summary = results.iter().map(|(k, v)| format!("{k} {}", if v.as_str() == Some("ok") { "✓".to_string() } else { v.as_str().unwrap_or("").to_string() })).collect::<Vec<_>>().join(", ");
+        let summary = results
+            .iter()
+            .map(|(k, v)| format!("{k} {}", if v.as_str() == Some("ok") { "✓".to_string() } else { v.as_str().unwrap_or("").to_string() }))
+            .collect::<Vec<_>>()
+            .join(", ");
         log(tr!("Уведомление ({kind}): {res}", kind = kind, res = summary));
         Value::Object(results)
     }
@@ -241,7 +259,8 @@ impl Notifier {
     pub(crate) fn retry_failed(&self) {
         let due: Vec<Value> = self.store.with(|s| {
             let list = std::mem::take(arr_mut(notify(s), "retry"));
-            let (ready, later): (Vec<Value>, Vec<Value>) = list.into_iter().partition(|r| parse_time(&r.s("due")).map(|t| t <= now()).unwrap_or(true));
+            let (ready, later): (Vec<Value>, Vec<Value>) =
+                list.into_iter().partition(|r| parse_time(&r.s("due")).map(|t| t <= now()).unwrap_or(true));
             notify(s)["retry"] = Value::Array(later);
             ready
         });
@@ -269,7 +288,9 @@ impl Notifier {
             return Err(tr!("Telegram отклонил токен"));
         }
         let msg = d.arr("result").iter().rev().find_map(|u| u.get("message").or_else(|| u.get("edited_message")).cloned());
-        let Some(msg) = msg else { return Err(tr!("Напишите вашему боту в Telegram любое сообщение (например /start) и нажмите ещё раз")) };
+        let Some(msg) = msg else {
+            return Err(tr!("Напишите вашему боту в Telegram любое сообщение (например /start) и нажмите ещё раз"));
+        };
         let chat = &msg["chat"];
         let name = [chat.s("first_name"), chat.s("last_name")].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" ");
         Ok(json!({ "chat_id": chat.s("id"), "name": name }))
@@ -285,7 +306,12 @@ impl Notifier {
                 return false;
             }
         }
-        let sent = self.store.read(|s| s.pointer("/notify/sent_times").and_then(|v| v.as_array()).map(|a| a.iter().filter(|t| minutes_since(t.as_str().unwrap_or("")) < 60.0).count()).unwrap_or(0));
+        let sent = self.store.read(|s| {
+            s.pointer("/notify/sent_times")
+                .and_then(|v| v.as_array())
+                .map(|a| a.iter().filter(|t| minutes_since(t.as_str().unwrap_or("")) < 60.0).count())
+                .unwrap_or(0)
+        });
         (sent as i64) < cfg.i("notify_max_per_hour")
     }
 
@@ -296,12 +322,21 @@ impl Notifier {
         let instant = cfg.i("notify_news_min_importance");
         let digest_min = cfg.i("notify_digest_min_importance").min(instant);
         let stories: Vec<Value> = self.store.read(|s| {
-            let done: Vec<String> = s.pointer("/notify/stories").and_then(|v| v.as_array()).map(|a| a.iter().map(|x| x.as_str().unwrap_or("").to_string()).collect()).unwrap_or_default();
+            let done: Vec<String> = s
+                .pointer("/notify/stories")
+                .and_then(|v| v.as_array())
+                .map(|a| a.iter().map(|x| x.as_str().unwrap_or("").to_string()).collect())
+                .unwrap_or_default();
             s.get("stories")
                 .and_then(|v| v.as_object())
                 .map(|o| {
                     o.values()
-                        .filter(|st| st.has("verified_at") && minutes_since(&st.s("verified_at")) < 180.0 && !done.contains(&st.s("key")) && st.i("importance") >= digest_min)
+                        .filter(|st| {
+                            st.has("verified_at")
+                                && minutes_since(&st.s("verified_at")) < 180.0
+                                && !done.contains(&st.s("key"))
+                                && st.i("importance") >= digest_min
+                        })
                         .cloned()
                         .collect()
                 })
@@ -313,7 +348,14 @@ impl Notifier {
             let sig: Vec<String> = sigs
                 .iter()
                 .take(4)
-                .map(|g| format!("{} {} {}%", g.s("ticker"), tr!(if g.s("direction") == "long" { "▲ рост" } else { "▼ падение" }), (g.f("confidence") * 100.0).round() as i64))
+                .map(|g| {
+                    format!(
+                        "{} {} {}%",
+                        g.s("ticker"),
+                        tr!(if g.s("direction") == "long" { "▲ рост" } else { "▼ падение" }),
+                        (g.f("confidence") * 100.0).round() as i64
+                    )
+                })
                 .collect();
             let srcs: Vec<String> = st.arr("sources").iter().map(|x| x.as_str().unwrap_or("").to_string()).collect();
             if st.i("importance") >= instant && self.allowed_now(cfg) {
@@ -365,7 +407,9 @@ impl Notifier {
             return;
         }
         let key = |t: &Value| if t.has("id") { t.s("id") } else { format!("{}|{}|{}", t.s("closed_at"), t.s("ticker"), t.f("pnl_eur")) };
-        let seen: Option<Vec<String>> = self.store.read(|s| s.pointer("/notify/trades_seen").and_then(|v| v.as_array()).map(|a| a.iter().map(|x| x.as_str().unwrap_or("").to_string()).collect()));
+        let seen: Option<Vec<String>> = self.store.read(|s| {
+            s.pointer("/notify/trades_seen").and_then(|v| v.as_array()).map(|a| a.iter().map(|x| x.as_str().unwrap_or("").to_string()).collect())
+        });
         let Some(seen) = seen else {
             // first run: don't send old trades
             self.store.with(|s| {
@@ -486,7 +530,8 @@ impl Notifier {
 
     fn trades_between(&self, from: chrono::DateTime<Local>, to: chrono::DateTime<Local>) -> Vec<Value> {
         let (f, t) = (from.with_timezone(&chrono::Utc), to.with_timezone(&chrono::Utc));
-        self.store.read(|s| s.arr("trades").into_iter().filter(|x| parse_time(&x.s("closed_at")).map(|c| c >= f && c <= t).unwrap_or(false)).collect())
+        self.store
+            .read(|s| s.arr("trades").into_iter().filter(|x| parse_time(&x.s("closed_at")).map(|c| c >= f && c <= t).unwrap_or(false)).collect())
     }
 
     /// (pnl, n, wins, trades) for a local calendar day
@@ -502,20 +547,35 @@ impl Notifier {
         let day0 = Local.with_ymd_and_hms(n.year(), n.month(), n.day(), 0, 0, 0).unwrap();
         let week_start = day0 - chrono::Duration::days(n.weekday().num_days_from_monday() as i64);
         let week: f64 = self.trades_between(week_start, n).iter().map(|t| t.f("pnl_eur")).sum();
-        let month: f64 = self.trades_between(Local.with_ymd_and_hms(n.year(), n.month(), 1, 0, 0, 0).unwrap(), n).iter().map(|t| t.f("pnl_eur")).sum();
+        let month: f64 =
+            self.trades_between(Local.with_ymd_and_hms(n.year(), n.month(), 1, 0, 0, 0).unwrap(), n).iter().map(|t| t.f("pnl_eur")).sum();
         let best = trades.iter().max_by(|a, b| a.f("pnl_eur").partial_cmp(&b.f("pnl_eur")).unwrap());
         let worst = trades.iter().min_by(|a, b| a.f("pnl_eur").partial_cmp(&b.f("pnl_eur")).unwrap());
         let bench = self.trader.benchmark_equity();
         let eq = self.trader.equity();
         let mut lines = vec![tr!("📊 Итог дня {d}: {pnl}", d = n.format("%d.%m.%Y"), pnl = eur(pnl))];
-        lines.push(if cnt == 0 { tr!("Сделок не было.") } else { tr!("{n} сделок, прибыльных {w}%", n = cnt, w = (wins as f64 * 100.0 / cnt as f64).round() as i64) });
+        lines.push(if cnt == 0 {
+            tr!("Сделок не было.")
+        } else {
+            tr!("{n} сделок, прибыльных {w}%", n = cnt, w = (wins as f64 * 100.0 / cnt as f64).round() as i64)
+        });
         if let (Some(b), Some(w)) = (best, worst) {
             if cnt > 1 {
-                lines.push(tr!("Лучшая: {b} · худшая: {w}", b = format!("{} {}", b.s("ticker"), eur(b.f("pnl_eur"))), w = format!("{} {}", w.s("ticker"), eur(w.f("pnl_eur")))));
+                lines.push(tr!(
+                    "Лучшая: {b} · худшая: {w}",
+                    b = format!("{} {}", b.s("ticker"), eur(b.f("pnl_eur"))),
+                    w = format!("{} {}", w.s("ticker"), eur(w.f("pnl_eur")))
+                ));
             }
         }
         let target = cfg.f("monthly_target_eur");
-        lines.push(tr!("Неделя: {w} · Месяц: {m} ({p}% цели {t} €)", w = eur(week), m = eur(month), p = (month / target * 100.0).round() as i64, t = target as i64));
+        lines.push(tr!(
+            "Неделя: {w} · Месяц: {m} ({p}% цели {t} €)",
+            w = eur(week),
+            m = eur(month),
+            p = (month / target * 100.0).round() as i64,
+            t = target as i64
+        ));
         let cap = cfg.f("start_capital_eur");
         let mut acc = tr!("Счёт: {eq} € ({pct}%)", eq = fmt(eq, 0), pct = fmt_signed((eq / cap - 1.0) * 100.0, 2));
         if let Some(b) = bench {
@@ -542,7 +602,11 @@ impl Notifier {
         lines.push(if ts.is_empty() {
             tr!("Сделок не было.")
         } else {
-            tr!("{n} сделок, прибыльных {w}%", n = ts.len(), w = (ts.iter().filter(|t| t.f("pnl_eur") > 0.0).count() as f64 * 100.0 / ts.len() as f64).round() as i64)
+            tr!(
+                "{n} сделок, прибыльных {w}%",
+                n = ts.len(),
+                w = (ts.iter().filter(|t| t.f("pnl_eur") > 0.0).count() as f64 * 100.0 / ts.len() as f64).round() as i64
+            )
         });
         if let Some(b) = best {
             lines.push(tr!("Лучший день: {d} {pnl}", d = b.0, pnl = eur(b.1)));
@@ -587,13 +651,23 @@ fn digest_sections(pending: &[Value]) -> Vec<String> {
 
 pub fn eur(v: f64) -> String {
     let s = format!("{}{:.2} €", if v >= 0.0 { "+" } else { "−" }, v.abs());
-    if crate::i18n::language() == "en" { s } else { s.replacen('.', ",", 1) }
+    if crate::i18n::language() == "en" {
+        s
+    } else {
+        s.replacen('.', ",", 1)
+    }
 }
 
 // ---------------------------------------------------------------- channels
 fn send_telegram(text: &str, cfg: &Value) -> String {
     let body = json!({ "chat_id": cfg.s("notify_telegram_chat"), "text": text, "disable_web_page_preview": true }).to_string();
-    match http("POST", &format!("https://api.telegram.org/bot{}/sendMessage", cfg.s("notify_telegram_token")), &[("Content-Type", "application/json".into())], Some(body), 25) {
+    match http(
+        "POST",
+        &format!("https://api.telegram.org/bot{}/sendMessage", cfg.s("notify_telegram_token")),
+        &[("Content-Type", "application/json".into())],
+        Some(body),
+        25,
+    ) {
         Ok(r) if r.code == 200 => "ok".into(),
         Ok(r) => r.json().map(|j| j.s("description")).filter(|d| !d.is_empty()).unwrap_or(format!("HTTP {}", r.code)),
         Err(e) => e,
@@ -642,7 +716,10 @@ fn send_imessage(text: &str, cfg: &Value) -> String {
                 }
                 let msg = err.trim().to_string();
                 if msg.contains("-1743") || msg.to_lowercase().contains("not allowed") {
-                    return format!("iMessage: {}", tr!("macOS не разрешил управлять «Сообщениями»: Системные настройки → Конфиденциальность → Автоматизация"));
+                    return format!(
+                        "iMessage: {}",
+                        tr!("macOS не разрешил управлять «Сообщениями»: Системные настройки → Конфиденциальность → Автоматизация")
+                    );
                 }
                 return format!("iMessage: {}", msg.chars().take(160).collect::<String>());
             }

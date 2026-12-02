@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
-pub const SECRET_KEYS: &[&str] = &["finnhub_key", "anthropic_key", "monobank_token", "notify_telegram_token", "notify_whatsapp_key", "twelvedata_key"];
+pub const SECRET_KEYS: &[&str] =
+    &["finnhub_key", "anthropic_key", "monobank_token", "notify_telegram_token", "notify_whatsapp_key", "twelvedata_key"];
 
 pub fn default_config() -> Value {
     json!({
@@ -89,7 +90,15 @@ impl Store {
         let mut state = merge(fresh_state(), load_json(&state_path));
         let fin = merge(fresh_finance(), state.get("finance").cloned());
         state["finance"] = fin;
-        let s = Store { dir, state_path, config_path, state: Mutex::new(state), config: Mutex::new(config), secrets: Mutex::new(secrets), dirty: AtomicBool::new(false) };
+        let s = Store {
+            dir,
+            state_path,
+            config_path,
+            state: Mutex::new(state),
+            config: Mutex::new(config),
+            secrets: Mutex::new(secrets),
+            dirty: AtomicBool::new(false),
+        };
         if moved {
             s.write_config();
             log("Ключи API перенесены в Связку ключей macOS");
@@ -116,7 +125,11 @@ impl Store {
                     Value::Number(n) if n.is_i64() || n.is_u64() => json!(num(v) as i64),
                     Value::Number(_) => fnum(num(v)),
                     Value::Bool(_) => json!(matches!(v, Value::Bool(true)) || v.as_str() == Some("true")),
-                    _ => json!(match v { Value::String(s) => s.trim().to_string(), Value::Null => String::new(), x => x.to_string() }),
+                    _ => json!(match v {
+                        Value::String(s) => s.trim().to_string(),
+                        Value::Null => String::new(),
+                        x => x.to_string(),
+                    }),
                 };
                 if SECRET_KEYS.contains(&k.as_str()) {
                     let sv = val.as_str().unwrap_or("").to_string();
@@ -176,7 +189,9 @@ impl Store {
     pub fn reset_account(&self) {
         self.with(|s| {
             let mut fresh = fresh_state();
-            for k in ["news", "stories", "holdings", "claude_usage", "finance", "watchlist", "notify", "mt", "strategies", "manual_assets", "research"] {
+            for k in
+                ["news", "stories", "holdings", "claude_usage", "finance", "watchlist", "notify", "mt", "strategies", "manual_assets", "research"]
+            {
                 if let Some(v) = s.get(k) {
                     fresh[k] = v.clone();
                 }

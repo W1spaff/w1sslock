@@ -153,12 +153,99 @@ pub fn clean(s: &str) -> String {
 }
 
 const STOP: &[&str] = &[
-    "the", "a", "an", "and", "or", "of", "to", "in", "on", "for", "with", "at", "by", "from", "as", "is", "are", "was", "were", "be",
-    "been", "it", "its", "this", "that", "after", "over", "into", "amid", "says", "said", "will", "would", "could", "may", "might",
-    "new", "more", "than", "up", "down", "how", "why", "what", "who", "about", "us", "uk", "eu", "his", "her", "their", "they", "he",
-    "she", "not", "no", "yes", "что", "это", "как", "для", "при", "его", "она", "они", "был", "была", "были", "было", "будет",
-    "после", "также", "из-за", "которые", "который", "около", "более", "года", "году", "чем", "или", "над", "под", "без", "про",
-    "так", "уже", "ещё", "еще", "ее", "их", "всех",
+    "the",
+    "a",
+    "an",
+    "and",
+    "or",
+    "of",
+    "to",
+    "in",
+    "on",
+    "for",
+    "with",
+    "at",
+    "by",
+    "from",
+    "as",
+    "is",
+    "are",
+    "was",
+    "were",
+    "be",
+    "been",
+    "it",
+    "its",
+    "this",
+    "that",
+    "after",
+    "over",
+    "into",
+    "amid",
+    "says",
+    "said",
+    "will",
+    "would",
+    "could",
+    "may",
+    "might",
+    "new",
+    "more",
+    "than",
+    "up",
+    "down",
+    "how",
+    "why",
+    "what",
+    "who",
+    "about",
+    "us",
+    "uk",
+    "eu",
+    "his",
+    "her",
+    "their",
+    "they",
+    "he",
+    "she",
+    "not",
+    "no",
+    "yes",
+    "что",
+    "это",
+    "как",
+    "для",
+    "при",
+    "его",
+    "она",
+    "они",
+    "был",
+    "была",
+    "были",
+    "было",
+    "будет",
+    "после",
+    "также",
+    "из-за",
+    "которые",
+    "который",
+    "около",
+    "более",
+    "года",
+    "году",
+    "чем",
+    "или",
+    "над",
+    "под",
+    "без",
+    "про",
+    "так",
+    "уже",
+    "ещё",
+    "еще",
+    "ее",
+    "их",
+    "всех",
 ];
 
 /// Words of any alphabet; long words cut to 5 letters so word forms match.
@@ -212,8 +299,21 @@ pub fn parse_time(s: &str) -> Option<DateTime<Utc>> {
         return None;
     }
     // named US/European zones that RFC 2822 parsing in chrono does not accept
-    let named = [(" EST", " -0500"), (" EDT", " -0400"), (" CST", " -0600"), (" CDT", " -0500"), (" MST", " -0700"), (" MDT", " -0600"),
-                 (" PST", " -0800"), (" PDT", " -0700"), (" CET", " +0100"), (" CEST", " +0200"), (" BST", " +0100"), (" EET", " +0200"), (" EEST", " +0300")];
+    let named = [
+        (" EST", " -0500"),
+        (" EDT", " -0400"),
+        (" CST", " -0600"),
+        (" CDT", " -0500"),
+        (" MST", " -0700"),
+        (" MDT", " -0600"),
+        (" PST", " -0800"),
+        (" PDT", " -0700"),
+        (" CET", " +0100"),
+        (" CEST", " +0200"),
+        (" BST", " +0100"),
+        (" EET", " +0200"),
+        (" EEST", " +0300"),
+    ];
     if let Some((z, off)) = named.iter().find(|(z, _)| s.ends_with(z)) {
         let fixed = format!("{}{}", &s[..s.len() - z.len()], off);
         if let Some(t) = parse_time(&fixed) {
@@ -240,9 +340,21 @@ pub fn parse_time(s: &str) -> Option<DateTime<Utc>> {
     let utc = s.ends_with(" UTC") || s.ends_with(" GMT") || s.ends_with('Z');
     let t2 = s.trim_end_matches(" UTC").trim_end_matches(" GMT").trim_end_matches('Z');
     let from_naive = |n: NaiveDateTime| -> Option<DateTime<Utc>> {
-        if utc { Some(Utc.from_utc_datetime(&n)) } else { chrono::Local.from_local_datetime(&n).earliest().map(|t| t.with_timezone(&Utc)) }
+        if utc {
+            Some(Utc.from_utc_datetime(&n))
+        } else {
+            chrono::Local.from_local_datetime(&n).earliest().map(|t| t.with_timezone(&Utc))
+        }
     };
-    for f in ["%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M:%S%.f", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M", "%a, %d %b %Y %H:%M:%S", "%d %b %Y %H:%M:%S"] {
+    for f in [
+        "%Y-%m-%d %H:%M:%S",
+        "%Y-%m-%dT%H:%M:%S",
+        "%Y-%m-%dT%H:%M:%S%.f",
+        "%Y-%m-%d %H:%M",
+        "%Y-%m-%dT%H:%M",
+        "%a, %d %b %Y %H:%M:%S",
+        "%d %b %Y %H:%M:%S",
+    ] {
         if let Ok(n) = NaiveDateTime::parse_from_str(t2, f) {
             return from_naive(n);
         }

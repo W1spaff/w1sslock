@@ -3,8 +3,9 @@
 use serde_json::{Map, Value};
 use std::sync::{LazyLock, RwLock};
 
-static EN: LazyLock<Map<String, Value>> =
-    LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../assets/en_text.json")).ok().and_then(|v| v.as_object().cloned()).unwrap_or_default());
+static EN: LazyLock<Map<String, Value>> = LazyLock::new(|| {
+    serde_json::from_str::<Value>(include_str!("../assets/en_text.json")).ok().and_then(|v| v.as_object().cloned()).unwrap_or_default()
+});
 static LANG: RwLock<&'static str> = RwLock::new("ru");
 
 pub fn set_language(l: &str) {

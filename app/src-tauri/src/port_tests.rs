@@ -37,10 +37,13 @@ fn finance_monobank_import_budgets() {
     assert!(accounts.len() == 2 && accounts.iter().any(|a| a.s("kind") == "jar" && a.f("goal") == 30_000.0), "accounts and jars loaded");
     assert_eq!(accounts.iter().find(|a| a.s("kind") == "card").unwrap().f("balance"), 12_345.67, "balances converted from kopecks");
     assert_eq!(txs.len(), fake_txs().len(), "full 5-month history loaded via 31-day windows");
-    assert!(CALLS.lock().unwrap().iter().filter(|u| u.contains("/statement/")).all(|u| {
-        let a: Vec<i64> = u.rsplit('/').take(2).map(|x| x.parse().unwrap()).collect();
-        a[0] - a[1] <= 2_682_000
-    }), "statement windows never exceed 31 days + 1 h");
+    assert!(
+        CALLS.lock().unwrap().iter().filter(|u| u.contains("/statement/")).all(|u| {
+            let a: Vec<i64> = u.rsplit('/').take(2).map(|x| x.parse().unwrap()).collect();
+            a[0] - a[1] <= 2_682_000
+        }),
+        "statement windows never exceed 31 days + 1 h"
+    );
     assert!(by_id("g1").s("category") == "Продукты" && by_id("g1").f("amount") == -845.5, "grocery by MCC");
     assert_eq!(by_id("j1").s("category"), "Между своими счетами", "jar top-up is own transfer");
     assert_eq!(by_id("s1").s("category"), "Доход", "salary is income");
@@ -101,11 +104,17 @@ fn finance_monobank_import_budgets() {
         <row r=\"2\"><c r=\"A2\"><v>46327.5</v></c><c r=\"B2\" t=\"s\"><v>3</v></c><c r=\"C2\"><v>-312.4</v></c></row>\
         <row r=\"3\"><c r=\"A3\" t=\"inlineStr\"><is><t>05.11.2026</t></is></c><c r=\"B3\" t=\"s\"><v>4</v></c><c r=\"C3\"><v>-85</v></c></row>\
         </sheetData>";
-    let xlsx = zip_stored(&[("xl/sharedStrings.xml", &format!("<sst>{shared}</sst>")), ("xl/worksheets/sheet1.xml", &format!("<worksheet>{sheet}</worksheet>"))]);
+    let xlsx = zip_stored(&[
+        ("xl/sharedStrings.xml", &format!("<sst>{shared}</sst>")),
+        ("xl/worksheets/sheet1.xml", &format!("<worksheet>{sheet}</worksheet>")),
+    ]);
     let xrows = importer::parse("sense.xlsx", &b64(&xlsx)).unwrap();
     assert!(xrows[1][1] == "Сільпо" && xrows[2][0] == "05.11.2026", "XLSX: shared and inline strings: {xrows:?}");
-    let (ximp, _) = importer::build_transactions(&xrows, &json!({ "header_row": 0, "date": 0, "description": 1, "amount": 2,
-                                                                   "bank": "Sense Bank", "account": "Sense карта", "account_currency": "UAH" }));
+    let (ximp, _) = importer::build_transactions(
+        &xrows,
+        &json!({ "header_row": 0, "date": 0, "description": 1, "amount": 2,
+                                                                   "bank": "Sense Bank", "account": "Sense карта", "account_currency": "UAH" }),
+    );
     assert_eq!(finance::local_fmt(ximp[0].i("time"), "%Y-%m-%d %H:%M"), "2026-11-01 12:00", "XLSX: Excel serial date");
     assert_eq!(ximp.iter().map(|t| t.f("amount")).collect::<Vec<_>>(), vec![-312.4, -85.0], "XLSX: amounts");
     assert!(importer::parse("x.pdf", &b64(b"%PDF-1.4 ...")).unwrap_err().contains("PDF"), "PDF rejected with a clear message");
@@ -137,10 +146,12 @@ fn strategies_lab_and_manual_assets() {
     let trader = Arc::new(crate::trader::Trader::new(store.clone(), market.clone(), learner));
     let lab = Strategies::new(store.clone(), market.clone(), fx.clone(), trader);
     let by = |pl: &Value, id: &str| pl.arr("strategies").into_iter().find(|s| s.s("id") == id).unwrap();
-    let force = |f: &dyn Fn(&mut Value)| store.with(|s| {
-        s["strategies"]["last_tick"] = Value::Null;
-        f(&mut s["strategies"]);
-    });
+    let force = |f: &dyn Fn(&mut Value)| {
+        store.with(|s| {
+            s["strategies"]["last_tick"] = Value::Null;
+            f(&mut s["strategies"]);
+        })
+    };
 
     lab.tick();
     let p0 = lab.payload();
@@ -149,8 +160,17 @@ fn strategies_lab_and_manual_assets() {
     assert!(by(&p0, "sp500")["value"].is_null() && by(&p0, "sp500").s("waiting").contains("SPY"), "strategies without prices wait");
     assert_eq!(by(&p0, "cash_eur").f("value"), 10_000.0, "cash strategy starts at 10 000 EUR");
 
-    *market.0.lock().unwrap() = rates(&[("SPY", 600.0), ("EEM", 50.0), ("EWG", 40.0), ("EWJ", 70.0), ("IEF", 95.0), ("TLT", 90.0),
-                                       ("GLD", 300.0), ("BINANCE:BTCUSDT", 60_000.0), ("BINANCE:ETHUSDT", 2000.0)]);
+    *market.0.lock().unwrap() = rates(&[
+        ("SPY", 600.0),
+        ("EEM", 50.0),
+        ("EWG", 40.0),
+        ("EWJ", 70.0),
+        ("IEF", 95.0),
+        ("TLT", 90.0),
+        ("GLD", 300.0),
+        ("BINANCE:BTCUSDT", 60_000.0),
+        ("BINANCE:ETHUSDT", 2000.0),
+    ]);
     force(&|_| {});
     lab.tick();
     let p1 = lab.payload();
@@ -187,16 +207,26 @@ fn strategies_lab_and_manual_assets() {
     let fees_before = by(&lab.payload(), "world_6040").f("fees_eur");
     lab.tick();
     let w = store.read(|s| s["strategies"]["items"]["world_6040"].clone());
-    assert!(w.s("month") == chrono::Local::now().format("%Y-%m").to_string() && by(&lab.payload(), "world_6040").f("fees_eur") > fees_before, "monthly rebalance");
+    assert!(
+        w.s("month") == chrono::Local::now().format("%Y-%m").to_string() && by(&lab.payload(), "world_6040").f("fees_eur") > fees_before,
+        "monthly rebalance"
+    );
     let prices = market.0.lock().unwrap().clone();
-    let units: HashMap<String, f64> = w["units"].as_object().unwrap().iter().map(|(a, u)| (a.clone(), u.as_f64().unwrap() * prices[a] * 38.0 / 62.5)).collect();
+    let units: HashMap<String, f64> =
+        w["units"].as_object().unwrap().iter().map(|(a, u)| (a.clone(), u.as_f64().unwrap() * prices[a] * 38.0 / 62.5)).collect();
     let total: f64 = units.values().sum();
     assert!((units["SPY"] / total - 0.40).abs() < 0.005, "SPY back to ~40%");
 
     store.with(|s| {
         let d = 86_400;
-        s["strategies"]["items"]["gold"]["history"] = json!([[ago(5 * d), 10_000.0], [ago(4 * d), 11_000.0], [ago(3 * d), 9_900.0],
-                                                             [ago(2 * d), 10_200.0], [ago(d), 10_100.0], [ago(3600), 10_300.0]]);
+        s["strategies"]["items"]["gold"]["history"] = json!([
+            [ago(5 * d), 10_000.0],
+            [ago(4 * d), 11_000.0],
+            [ago(3 * d), 9_900.0],
+            [ago(2 * d), 10_200.0],
+            [ago(d), 10_100.0],
+            [ago(3600), 10_300.0]
+        ]);
     });
     let g = by(&lab.payload(), "gold");
     assert_eq!(g.f("max_drawdown_pct"), 10.0, "max drawdown");
@@ -218,13 +248,20 @@ fn strategies_lab_and_manual_assets() {
     assert_eq!(p2p.f("monthly_income"), 10.0);
     assert_eq!(find("monobank").f("value_eur"), 1000.0, "hryvnia shown in euros at NBU rate");
     let bond = find("OVDP");
-    assert!(bond.b("matured") && (bond.f("value") - 10_000.0 * (1.0 + 0.15 / 12.0f64).powf(370.0 / 30.4375)).abs() < 2.0 && l.f("monthly_income_eur") == 20.0,
-            "matured stops growing: {bond} {}", l["monthly_income_eur"]);
+    assert!(
+        bond.b("matured")
+            && (bond.f("value") - 10_000.0 * (1.0 + 0.15 / 12.0f64).powf(370.0 / 30.4375)).abs() < 2.0
+            && l.f("monthly_income_eur") == 20.0,
+        "matured stops growing: {bond} {}",
+        l["monthly_income_eur"]
+    );
     ma.delete(&p2p.s("id"));
     assert_eq!(ma.list().arr("items").len(), 2);
     store.reset_account();
-    assert!(ma.list().arr("items").len() == 2 && store.read(|s| s["strategies"]["items"].as_object().map(|o| o.len())) == Some(10),
-            "reset keeps real investments and the strategy lab");
+    assert!(
+        ma.list().arr("items").len() == 2 && store.read(|s| s["strategies"]["items"].as_object().map(|o| o.len())) == Some(10),
+        "reset keeps real investments and the strategy lab"
+    );
 }
 
 // ---------------------------------------------------------------- notification delivery; nothing is really sent
@@ -242,9 +279,13 @@ fn fake_send(ch: &str, text: &str) -> String {
 fn notify_channels_delivery_and_retry() {
     install();
     let store = temp_store("notify");
-    store.update_config(json!({ "demo_prices": true, "notify_telegram_token": "123:abc", "notify_imessage_to": "+380000000000",
+    store.update_config(
+        json!({ "demo_prices": true, "notify_telegram_token": "123:abc", "notify_imessage_to": "+380000000000",
         "notify_whatsapp_phone": "+380000000000", "notify_whatsapp_key": "k", "notify_daily": false, "notify_morning": false,
-        "ai_engine": "rules", "notify_weekly": false }).as_object().unwrap());
+        "ai_engine": "rules", "notify_weekly": false })
+        .as_object()
+        .unwrap(),
+    );
     let market = Arc::new(crate::market::Market::new(store.clone()));
     let learner = Arc::new(crate::trader::Learner::new(store.clone()));
     let trader = Arc::new(crate::trader::Trader::new(store.clone(), market, learner));
@@ -266,8 +307,12 @@ fn notify_channels_delivery_and_retry() {
     TG_DOWN.store(true, std::sync::atomic::Ordering::SeqCst);
     n.deliver("Проверка повтора", "news", None, 0);
     let retries = store.read(|s| s["notify"].arr("retry"));
-    assert!(retries.len() == 1 && retries[0]["channels"] == json!(["telegram"]) && SENT.lock().unwrap().iter().filter(|(c, _)| c == "imessage").count() == 1,
-            "failed channel queued for retry, working ones not repeated");
+    assert!(
+        retries.len() == 1
+            && retries[0]["channels"] == json!(["telegram"])
+            && SENT.lock().unwrap().iter().filter(|(c, _)| c == "imessage").count() == 1,
+        "failed channel queued for retry, working ones not repeated"
+    );
     TG_DOWN.store(false, std::sync::atomic::Ordering::SeqCst);
     n.retry_failed();
     assert!(SENT.lock().unwrap().iter().all(|(c, _)| c != "telegram"), "retry waits for its time");
@@ -277,6 +322,9 @@ fn notify_channels_delivery_and_retry() {
         }
     });
     n.retry_failed();
-    assert!(SENT.lock().unwrap().iter().filter(|(c, t)| c == "telegram" && t == "Проверка повтора").count() == 1
-            && store.read(|s| s["notify"].arr("retry").is_empty()), "retry delivered once the network is back");
+    assert!(
+        SENT.lock().unwrap().iter().filter(|(c, t)| c == "telegram" && t == "Проверка повтора").count() == 1
+            && store.read(|s| s["notify"].arr("retry").is_empty()),
+        "retry delivered once the network is back"
+    );
 }

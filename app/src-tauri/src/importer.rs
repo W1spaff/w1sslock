@@ -112,7 +112,8 @@ fn xlsx_rows(bin: Vec<u8>) -> Result<Vec<Vec<String>>, String> {
             for c in CELL.captures_iter(&r[1]) {
                 let attrs = &c[1];
                 let inner = c.get(2).map(|m| m.as_str()).unwrap_or("");
-                let col = REF.captures(attrs).map(|m| m[1].bytes().fold(0usize, |a, ch| a * 26 + (ch - b'A' + 1) as usize) - 1).unwrap_or(cells.len());
+                let col =
+                    REF.captures(attrs).map(|m| m[1].bytes().fold(0usize, |a, ch| a * 26 + (ch - b'A' + 1) as usize) - 1).unwrap_or(cells.len());
                 let v = V.captures(inner).map(|m| m[1].to_string());
                 let val = match TYPE.captures(attrs).map(|m| m[1].to_string()).as_deref() {
                     Some("s") => shared.get(v.as_deref().unwrap_or("0").parse::<usize>().unwrap_or(0)).cloned().unwrap_or_default(),
@@ -130,17 +131,18 @@ fn xlsx_rows(bin: Vec<u8>) -> Result<Vec<Vec<String>>, String> {
 }
 
 fn fstr(f: f64) -> String {
-    if f.fract() == 0.0 && f.abs() < 1e15 { format!("{}", f as i64) } else { format!("{f}") }
+    if f.fract() == 0.0 && f.abs() < 1e15 {
+        format!("{}", f as i64)
+    } else {
+        format!("{f}")
+    }
 }
 
 // ---------------------------------------------------------------- mapping helpers
 static HEADER_WORDS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)дата|date|сума|сумма|amount|опис|описание").unwrap());
 
 pub fn guess_header(rows: &[Vec<String>]) -> usize {
-    rows.iter()
-        .take(30)
-        .position(|r| r.iter().filter(|c| !c.is_empty()).count() >= 3 && r.iter().any(|c| HEADER_WORDS.is_match(c)))
-        .unwrap_or(0)
+    rows.iter().take(30).position(|r| r.iter().filter(|c| !c.is_empty()).count() >= 3 && r.iter().any(|c| HEADER_WORDS.is_match(c))).unwrap_or(0)
 }
 
 static AMT_KEEP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[^\d,.\-−+]").unwrap());
@@ -161,7 +163,8 @@ pub fn parse_amount(s: Option<&str>) -> Option<f64> {
 }
 
 static SERIAL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d{5}(\.\d+)?$").unwrap());
-static DMY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?").unwrap());
+static DMY: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?").unwrap());
 static YMD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?").unwrap());
 
 fn local_ts(y: i32, mo: u32, d: u32, h: u32, mi: u32, s: u32) -> Option<i64> {
@@ -200,7 +203,14 @@ static MCC4: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d{4}$").unwrap())
 pub fn build_transactions(rows: &[Vec<String>], mapping: &Value) -> (Vec<Value>, usize) {
     let h = num(mapping.get("header_row").unwrap_or(&Value::Null)) as usize;
     let col = |r: &Vec<String>, k: &str| -> Option<String> {
-        let m = mapping.get(k).map(|v| match v { Value::String(s) => s.clone(), Value::Null => String::new(), x => x.to_string() }).unwrap_or_default();
+        let m = mapping
+            .get(k)
+            .map(|v| match v {
+                Value::String(s) => s.clone(),
+                Value::Null => String::new(),
+                x => x.to_string(),
+            })
+            .unwrap_or_default();
         if m.is_empty() {
             return None;
         }
@@ -242,7 +252,11 @@ pub fn build_transactions(rows: &[Vec<String>], mapping: &Value) -> (Vec<Value>,
 
 /// Float#to_s as Ruby prints it, so import ids stay identical to the ones the Ruby version produced
 fn ruby_float(f: f64) -> String {
-    if f.fract() == 0.0 && f.abs() < 1e16 { format!("{f:.1}") } else { format!("{f}") }
+    if f.fract() == 0.0 && f.abs() < 1e16 {
+        format!("{f:.1}")
+    } else {
+        format!("{f}")
+    }
 }
 
 #[cfg(test)]
@@ -259,7 +273,10 @@ mod tests {
         assert!(parse_date(Some("2026-03-05")).is_some());
         let rows = csv_rows("Дата;Опис;Сума\n01.02.2026;Сільпо;-120,50\n02.02.2026;Зарплата;15000\n".as_bytes());
         assert_eq!(guess_header(&rows), 0);
-        let (tx, skipped) = build_transactions(&rows, &json!({"header_row": 0, "date": "0", "description": "1", "amount": "2", "account": "Sense", "account_currency": "UAH", "bank": "sense"}));
+        let (tx, skipped) = build_transactions(
+            &rows,
+            &json!({"header_row": 0, "date": "0", "description": "1", "amount": "2", "account": "Sense", "account_currency": "UAH", "bank": "sense"}),
+        );
         assert_eq!((tx.len(), skipped), (2, 0));
         assert_eq!(tx[0].f("amount"), -120.5);
         let cp = csv_rows(&[0xC4, 0xE0, 0xF2, 0xE0, b';', b'1']);

@@ -93,7 +93,10 @@ impl LearnLog {
             if old.as_deref() == Some(st) || (fresh.contains(&st) && old.as_deref().map(|o| fresh.contains(&o)).unwrap_or(true)) {
                 continue;
             }
-            self.add("rule", &tr!("Правило «{r}»: {a} → {b}", r = pretty(&rule), a = t0(old.as_deref().unwrap_or("новое правило — проверяем")), b = t0(st)));
+            self.add(
+                "rule",
+                &tr!("Правило «{r}»: {a} → {b}", r = pretty(&rule), a = t0(old.as_deref().unwrap_or("новое правило — проверяем")), b = t0(st)),
+            );
         }
 
         for ev in EVENT_TYPES {
@@ -105,11 +108,23 @@ impl LearnLog {
                 continue;
             }
             if let Some(b) = &bs {
-                self.add("strategy", &tr!("{e}: принята доказанная стратегия — {s} (в среднем {m}% за сделку, {n} тестов, 95% интервал {lo}…{hi}%)",
-                                          e = t0(event_ru(ev)), s = describe(b), m = format!("{:+.2}", b.f("mean")), n = b.i("n"),
-                                          lo = format!("{:+.2}", b.f("lo")), hi = format!("{:+.2}", b.f("hi"))));
+                self.add(
+                    "strategy",
+                    &tr!(
+                        "{e}: принята доказанная стратегия — {s} (в среднем {m}% за сделку, {n} тестов, 95% интервал {lo}…{hi}%)",
+                        e = t0(event_ru(ev)),
+                        s = describe(b),
+                        m = format!("{:+.2}", b.f("mean")),
+                        n = b.i("n"),
+                        lo = format!("{:+.2}", b.f("lo")),
+                        hi = format!("{:+.2}", b.f("hi"))
+                    ),
+                );
             } else if old.is_some() {
-                self.add("strategy", &tr!("{e}: стратегия больше не доказана новыми данными — вернулись настройки по умолчанию", e = t0(event_ru(ev))));
+                self.add(
+                    "strategy",
+                    &tr!("{e}: стратегия больше не доказана новыми данными — вернулись настройки по умолчанию", e = t0(event_ru(ev))),
+                );
             }
         }
 
@@ -120,15 +135,19 @@ impl LearnLog {
         let ok = self.shadow.single_source_ok();
         now["single_ok"] = json!(ok);
         if had && prev.get("single_ok").and_then(|v| v.as_bool()) != Some(ok) {
-            self.add("strategy", &if ok {
-                tr!("Новости из одного источника: тесты показали плюс после комиссий — снова разрешены сделки (половинным размером)")
-            } else {
-                tr!("Новости из одного источника: в тестах минус после комиссий — по ним только теневые тесты, без сделок")
-            });
+            self.add(
+                "strategy",
+                &if ok {
+                    tr!("Новости из одного источника: тесты показали плюс после комиссий — снова разрешены сделки (половинным размером)")
+                } else {
+                    tr!("Новости из одного источника: в тестах минус после комиссий — по ним только теневые тесты, без сделок")
+                },
+            );
         }
         let done = self.shadow.evidence().i("samples");
         let read = self.research.as_ref().map(|r| r.counts().i("analysed")).unwrap_or(0);
-        for (k, val, text) in [("shadow_done", done, "Завершено {n} теневых тестов"), ("research_read", read, "Прочитано {n} исследований")] {
+        for (k, val, text) in [("shadow_done", done, "Завершено {n} теневых тестов"), ("research_read", read, "Прочитано {n} исследований")]
+        {
             let crossed = MILESTONES.iter().filter(|m| **m <= val && **m > prev.i(k)).max();
             if let (Some(c), true) = (crossed, had) {
                 self.add("milestone", &tr!(text, n = c));

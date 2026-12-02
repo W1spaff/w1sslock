@@ -140,7 +140,12 @@ pub fn claude_configured(store: &Store) -> bool {
 
 pub fn claude_budget_ok(store: &Store) -> bool {
     let limit = store.config().i("max_claude_calls_per_hour") as usize;
-    store.read(|s| s.pointer("/claude_usage/recent_calls").and_then(|v| v.as_array()).map(|a| a.iter().filter(|t| minutes_since(t.as_str().unwrap_or("")) < 60.0).count()).unwrap_or(0)) < limit
+    store.read(|s| {
+        s.pointer("/claude_usage/recent_calls")
+            .and_then(|v| v.as_array())
+            .map(|a| a.iter().filter(|t| minutes_since(t.as_str().unwrap_or("")) < 60.0).count())
+            .unwrap_or(0)
+    }) < limit
 }
 
 pub fn claude_ask(store: &Store, system: &str, user: &str, schema: Option<&Value>, effort: &str, max_tokens: u64) -> Result<String, String> {
@@ -160,8 +165,12 @@ pub fn claude_ask(store: &Store, system: &str, user: &str, schema: Option<&Value
     let r = http(
         "POST",
         "https://api.anthropic.com/v1/messages",
-        &[("Content-Type", "application/json".into()), ("x-api-key", cfg.s("anthropic_key")), ("anthropic-version", "2026-10-21".into()),
-          ("anthropic-beta", "server-side-fallback-2026-07-01".into())],
+        &[
+            ("Content-Type", "application/json".into()),
+            ("x-api-key", cfg.s("anthropic_key")),
+            ("anthropic-version", "2026-10-21".into()),
+            ("anthropic-beta", "server-side-fallback-2026-07-01".into()),
+        ],
         Some(body.to_string()),
         180,
     )?;

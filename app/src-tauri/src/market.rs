@@ -35,8 +35,17 @@ const FRESH_MINUTES: f64 = 10.0;
 
 fn demo_base(t: &str) -> f64 {
     match t {
-        "SPY" => 600.0, "QQQ" => 520.0, "XLE" => 90.0, "USO" => 75.0, "GLD" => 240.0, "TLT" => 90.0, "ITA" => 160.0,
-        "LMT" => 480.0, "NVDA" => 140.0, "AAPL" => 230.0, "JETS" => 22.0,
+        "SPY" => 600.0,
+        "QQQ" => 520.0,
+        "XLE" => 90.0,
+        "USO" => 75.0,
+        "GLD" => 240.0,
+        "TLT" => 90.0,
+        "ITA" => 160.0,
+        "LMT" => 480.0,
+        "NVDA" => 140.0,
+        "AAPL" => 230.0,
+        "JETS" => 22.0,
         _ => 50.0 + (t.bytes().map(|b| b as u64).sum::<u64>() % 200) as f64,
     }
 }
@@ -51,7 +60,13 @@ pub struct Market {
 
 impl Market {
     pub fn new(store: Arc<Store>) -> Market {
-        Market { store, cache: Mutex::new(HashMap::new()), calls: Mutex::new(vec![]), fx: Mutex::new((0.92, None, None)), demo_state: Mutex::new(HashMap::new()) }
+        Market {
+            store,
+            cache: Mutex::new(HashMap::new()),
+            calls: Mutex::new(vec![]),
+            fx: Mutex::new((0.92, None, None)),
+            demo_state: Mutex::new(HashMap::new()),
+        }
     }
 
     fn take_call_slot(&self) -> bool {

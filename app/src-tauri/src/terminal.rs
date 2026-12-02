@@ -21,16 +21,45 @@ pub const OVERVIEW: &[(&str, &[&str])] = &[
 ];
 
 pub const NAMES: &[(&str, &str)] = &[
-    ("SPY", "S&P 500"), ("QQQ", "Nasdaq 100"), ("DIA", "Dow Jones"), ("IWM", "Russell 2000"), ("XLK", "Технологии"), ("XLF", "Финансы"),
-    ("XLE", "Энергетика"), ("XLV", "Здравоохранение"), ("XLY", "Потребительский (циклич.)"), ("XLP", "Потребительский (базовый)"),
-    ("XLI", "Промышленность"), ("XLB", "Материалы"), ("XLU", "Коммунальные"), ("XLRE", "Недвижимость"), ("XLC", "Связь и медиа"),
-    ("GLD", "Золото"), ("SLV", "Серебро"), ("USO", "Нефть"), ("UNG", "Газ"), ("DBA", "Агро"), ("TLT", "Облигации США 20+ лет"),
-    ("IEF", "Облигации США 7–10 лет"), ("SHY", "Облигации США 1–3 года"), ("EWG", "Германия"), ("EWJ", "Япония"), ("FXI", "Китай"),
-    ("EEM", "Развивающиеся рынки"), ("IBIT", "Биткоин"), ("COIN", "Coinbase"), ("VIXY", "Индикатор страха (VIX)"),
+    ("SPY", "S&P 500"),
+    ("QQQ", "Nasdaq 100"),
+    ("DIA", "Dow Jones"),
+    ("IWM", "Russell 2000"),
+    ("XLK", "Технологии"),
+    ("XLF", "Финансы"),
+    ("XLE", "Энергетика"),
+    ("XLV", "Здравоохранение"),
+    ("XLY", "Потребительский (циклич.)"),
+    ("XLP", "Потребительский (базовый)"),
+    ("XLI", "Промышленность"),
+    ("XLB", "Материалы"),
+    ("XLU", "Коммунальные"),
+    ("XLRE", "Недвижимость"),
+    ("XLC", "Связь и медиа"),
+    ("GLD", "Золото"),
+    ("SLV", "Серебро"),
+    ("USO", "Нефть"),
+    ("UNG", "Газ"),
+    ("DBA", "Агро"),
+    ("TLT", "Облигации США 20+ лет"),
+    ("IEF", "Облигации США 7–10 лет"),
+    ("SHY", "Облигации США 1–3 года"),
+    ("EWG", "Германия"),
+    ("EWJ", "Япония"),
+    ("FXI", "Китай"),
+    ("EEM", "Развивающиеся рынки"),
+    ("IBIT", "Биткоин"),
+    ("COIN", "Coinbase"),
+    ("VIXY", "Индикатор страха (VIX)"),
 ];
 
-const SESSIONS: &[(&str, &str, i64, i64)] =
-    &[("Токио", "jp", 540, 930), ("Шанхай", "cn", 570, 900), ("Франкфурт", "eu", 540, 1050), ("Лондон", "uk", 480, 990), ("Нью-Йорк", "us", 570, 960)];
+const SESSIONS: &[(&str, &str, i64, i64)] = &[
+    ("Токио", "jp", 540, 930),
+    ("Шанхай", "cn", 570, 900),
+    ("Франкфурт", "eu", 540, 1050),
+    ("Лондон", "uk", 480, 990),
+    ("Нью-Йорк", "us", 570, 960),
+];
 
 pub fn groups_json() -> Value {
     let mut m = Map::new();
@@ -60,7 +89,14 @@ pub struct Terminal {
 
 impl Terminal {
     pub fn new(store: Arc<Store>, market: Arc<dyn Prices>) -> Self {
-        Terminal { store, market, cache: Mutex::new(HashMap::new()), fake_events: Mutex::new(None), fake_earnings: Mutex::new(None), fake_regime: Mutex::new(None) }
+        Terminal {
+            store,
+            market,
+            cache: Mutex::new(HashMap::new()),
+            fake_events: Mutex::new(None),
+            fake_earnings: Mutex::new(None),
+            fake_regime: Mutex::new(None),
+        }
     }
 
     fn cached(&self, key: &'static str, ttl: u64, force: bool, f: impl FnOnce() -> Option<Value>) -> Option<Value> {
@@ -114,16 +150,20 @@ impl Terminal {
     /// High-impact USD/EUR release within ± minutes
     pub fn big_event_near(&self, minutes: f64) -> Option<Value> {
         self.economic(false).into_iter().find(|e| {
-            e.s("impact") == "high" && ["USD", "EUR"].contains(&e.s("country").as_str()) && parse_time(&e.s("time")).map(|t| ((t - now()).num_seconds() as f64 / 60.0).abs() <= minutes).unwrap_or(false)
+            e.s("impact") == "high"
+                && ["USD", "EUR"].contains(&e.s("country").as_str())
+                && parse_time(&e.s("time")).map(|t| ((t - now()).num_seconds() as f64 / 60.0).abs() <= minutes).unwrap_or(false)
         })
     }
 
     /// Next release the trader pauses for
     pub fn next_big_event(&self) -> Option<Value> {
         let cutoff = now() - CDur::minutes(15);
-        self.economic(false)
-            .into_iter()
-            .find(|e| e.s("impact") == "high" && ["USD", "EUR"].contains(&e.s("country").as_str()) && parse_time(&e.s("time")).map(|t| t >= cutoff).unwrap_or(false))
+        self.economic(false).into_iter().find(|e| {
+            e.s("impact") == "high"
+                && ["USD", "EUR"].contains(&e.s("country").as_str())
+                && parse_time(&e.s("time")).map(|t| t >= cutoff).unwrap_or(false)
+        })
     }
 
     pub fn earnings(&self) -> Vec<Value> {
@@ -204,8 +244,10 @@ impl Terminal {
     }
 
     pub fn market_status(&self) -> Value {
-        self.cached("status", 60, false, || self.market.finnhub("/stock/market-status?exchange=US", 60).map(|d| slice(&d, &["isOpen", "session", "holiday"])))
-            .unwrap_or(Value::Null)
+        self.cached("status", 60, false, || {
+            self.market.finnhub("/stock/market-status?exchange=US", 60).map(|d| slice(&d, &["isOpen", "session", "holiday"]))
+        })
+        .unwrap_or(Value::Null)
     }
 
     pub fn sessions(&self) -> Vec<Value> {
@@ -217,7 +259,13 @@ impl Terminal {
                 let mins = (local.hour() * 60 + local.minute()) as i64;
                 let weekday = !matches!(local.weekday(), Weekday::Sat | Weekday::Sun);
                 let is_open = weekday && mins >= *open && mins < *close;
-                let to_change = if is_open { json!(close - mins) } else if weekday && mins < *open { json!(open - mins) } else { Value::Null };
+                let to_change = if is_open {
+                    json!(close - mins)
+                } else if weekday && mins < *open {
+                    json!(open - mins)
+                } else {
+                    Value::Null
+                };
                 json!({ "name": crate::tr!(name), "open": is_open, "local_time": local.format("%H:%M").to_string(),
                         "opens_at": format!("{:02}:{:02}", open / 60, open % 60), "closes_at": format!("{:02}:{:02}", close / 60, close % 60),
                         "minutes_to_change": to_change })

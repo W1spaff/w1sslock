@@ -9,14 +9,20 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 
-pub static SOURCES: LazyLock<Vec<Value>> =
-    LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../assets/sources.json")).ok().and_then(|v| v.as_array().cloned()).unwrap_or_default());
+pub static SOURCES: LazyLock<Vec<Value>> = LazyLock::new(|| {
+    serde_json::from_str::<Value>(include_str!("../assets/sources.json")).ok().and_then(|v| v.as_array().cloned()).unwrap_or_default()
+});
 static META: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../assets/news_meta.json")).unwrap_or(Value::Null));
 
 pub const FINNHUB_ALLOWED: &[(&str, &str, &str)] = &[
-    ("reuters", "Reuters", "reuters"), ("bloomberg", "Bloomberg", "bloomberg"), ("cnbc", "CNBC", "cnbc"),
-    ("marketwatch", "MarketWatch", "dowjones"), ("wsj", "Wall Street Journal", "dowjones"), ("financial times", "Financial Times", "ft"),
-    ("associated press", "Associated Press", "ap"), ("ap news", "Associated Press", "ap"),
+    ("reuters", "Reuters", "reuters"),
+    ("bloomberg", "Bloomberg", "bloomberg"),
+    ("cnbc", "CNBC", "cnbc"),
+    ("marketwatch", "MarketWatch", "dowjones"),
+    ("wsj", "Wall Street Journal", "dowjones"),
+    ("financial times", "Financial Times", "ft"),
+    ("associated press", "Associated Press", "ap"),
+    ("ap news", "Associated Press", "ap"),
 ];
 
 static TOPIC_WORDS: LazyLock<Vec<(&'static str, Regex)>> = LazyLock::new(|| {
@@ -82,7 +88,8 @@ pub fn parse_block(b: &str) -> ParsedItem {
         .or_else(|| cap(r"(?s)<dc:date>(.*?)</dc:date>", b))
         .or_else(|| cap(r"(?s)<updated>(.*?)</updated>", b))
         .or_else(|| cap(r"(?s)<published>(.*?)</published>", b));
-    let desc = clean(&cap(r"(?s)<description[^>]*>(.*?)</description>", b).or_else(|| cap(r"(?s)<summary[^>]*>(.*?)</summary>", b)).unwrap_or_default());
+    let desc =
+        clean(&cap(r"(?s)<description[^>]*>(.*?)</description>", b).or_else(|| cap(r"(?s)<summary[^>]*>(.*?)</summary>", b)).unwrap_or_default());
     ParsedItem { title, link: clean(&link), date, desc }
 }
 
@@ -159,7 +166,16 @@ impl NewsCollector {
                 if p.title.is_empty() || p.link.is_empty() {
                     return None;
                 }
-                Some(build(&src.s("name"), &src.s("owner"), src.i("tier"), &p.title, &p.desc, &p.link, p.date.as_deref().and_then(parse_time), &topic))
+                Some(build(
+                    &src.s("name"),
+                    &src.s("owner"),
+                    src.i("tier"),
+                    &p.title,
+                    &p.desc,
+                    &p.link,
+                    p.date.as_deref().and_then(parse_time),
+                    &topic,
+                ))
             })
             .collect())
     }
@@ -247,7 +263,16 @@ pub fn prune_unimportant(s: &mut Value) -> Vec<(String, chrono::DateTime<chrono:
     removed
 }
 
-pub fn build(name: &str, owner: &str, tier: i64, title: &str, desc: &str, url: &str, published: Option<chrono::DateTime<chrono::Utc>>, topic: &str) -> Value {
+pub fn build(
+    name: &str,
+    owner: &str,
+    tier: i64,
+    title: &str,
+    desc: &str,
+    url: &str,
+    published: Option<chrono::DateTime<chrono::Utc>>,
+    topic: &str,
+) -> Value {
     let mut p = published.unwrap_or_else(now);
     // some sites date items by the event or have a wrong clock: news never comes "from the future"
     if p > now() {

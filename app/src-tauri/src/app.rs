@@ -151,60 +151,69 @@ impl App {
         let me = self.clone();
         std::thread::Builder::new().name("ai".into()).spawn(move || me.ai_worker()).ok();
         let me = self.clone();
-        std::thread::Builder::new().name("translator".into()).spawn(move || loop {
-            let n = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| me.translator.tick())).unwrap_or_else(|_| {
-                log(tr!("Ошибка цикла: {e}", e = "translator panic"));
-                0
-            });
-            std::thread::sleep(Duration::from_secs(if n == 0 { 15 } else { 1 }));
-        }).ok();
+        std::thread::Builder::new()
+            .name("translator".into())
+            .spawn(move || loop {
+                let n = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| me.translator.tick())).unwrap_or_else(|_| {
+                    log(tr!("Ошибка цикла: {e}", e = "translator panic"));
+                    0
+                });
+                std::thread::sleep(Duration::from_secs(if n == 0 { 15 } else { 1 }));
+            })
+            .ok();
         let me = self.clone();
-        std::thread::Builder::new().name("mt".into()).spawn(move || {
-            let mut last_sample = Instant::now() - Duration::from_secs(120);
-            loop {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    me.broker.tick();
-                    if last_sample.elapsed() >= Duration::from_secs(60) {
-                        last_sample = Instant::now();
-                        me.feed.sample_stocks();
-                    }
-                }));
-                std::thread::sleep(Duration::from_secs(2));
-            }
-        }).ok();
+        std::thread::Builder::new()
+            .name("mt".into())
+            .spawn(move || {
+                let mut last_sample = Instant::now() - Duration::from_secs(120);
+                loop {
+                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        me.broker.tick();
+                        if last_sample.elapsed() >= Duration::from_secs(60) {
+                            last_sample = Instant::now();
+                            me.feed.sample_stocks();
+                        }
+                    }));
+                    std::thread::sleep(Duration::from_secs(2));
+                }
+            })
+            .ok();
         let me = self.clone();
         let rx = self.wake_rx.lock().unwrap().take();
-        std::thread::Builder::new().name("main-loop".into()).spawn(move || {
-            let mut last_news = Instant::now() - Duration::from_secs(3600);
-            loop {
-                let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    if last_news.elapsed() > Duration::from_secs(180) {
-                        me.news.run_once();
-                        last_news = Instant::now();
+        std::thread::Builder::new()
+            .name("main-loop".into())
+            .spawn(move || {
+                let mut last_news = Instant::now() - Duration::from_secs(3600);
+                loop {
+                    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        if last_news.elapsed() > Duration::from_secs(180) {
+                            me.news.run_once();
+                            last_news = Instant::now();
+                        }
+                        me.analyzer.quick_pass();
+                        me.verifier.run_once();
+                        me.trader.run_once();
+                        me.learnlog.review(false);
+                        me.strategies.tick();
+                        me.mono.tick();
+                        me.notifier.tick();
+                        me.store.save_if_dirty();
+                    }));
+                    if let Err(e) = r {
+                        let msg = e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default();
+                        log(tr!("Ошибка цикла: {e}", e = msg));
                     }
-                    me.analyzer.quick_pass();
-                    me.verifier.run_once();
-                    me.trader.run_once();
-                    me.learnlog.review(false);
-                    me.strategies.tick();
-                    me.mono.tick();
-                    me.notifier.tick();
-                    me.store.save_if_dirty();
-                }));
-                if let Err(e) = r {
-                    let msg = e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default();
-                    log(tr!("Ошибка цикла: {e}", e = msg));
-                }
-                if let Some(rx) = &rx {
-                    if rx.recv_timeout(Duration::from_secs(20)).is_ok() {
-                        while rx.try_recv().is_ok() {}
-                        last_news = Instant::now() - Duration::from_secs(3600);
+                    if let Some(rx) = &rx {
+                        if rx.recv_timeout(Duration::from_secs(20)).is_ok() {
+                            while rx.try_recv().is_ok() {}
+                            last_news = Instant::now() - Duration::from_secs(3600);
+                        }
+                    } else {
+                        std::thread::sleep(Duration::from_secs(20));
                     }
-                } else {
-                    std::thread::sleep(Duration::from_secs(20));
                 }
-            }
-        }).ok();
+            })
+            .ok();
     }
 
     fn ai_worker(&self) {
@@ -363,7 +372,8 @@ impl App {
         let cmp = |a: &&Value, b: &&Value| a.f("pnl_eur").partial_cmp(&b.f("pnl_eur")).unwrap();
         let mut by_hour = group_trades(&trades, |t| local_of(&t.s("opened_at")).map(|x| x.hour().to_string()).unwrap_or_default());
         by_hour.sort_by_key(|x| x.s("name").parse::<i64>().unwrap_or(0));
-        let mut by_wd = group_trades(&trades, |t| local_of(&t.s("opened_at")).map(|x| x.weekday().num_days_from_sunday().to_string()).unwrap_or_default());
+        let mut by_wd =
+            group_trades(&trades, |t| local_of(&t.s("opened_at")).map(|x| x.weekday().num_days_from_sunday().to_string()).unwrap_or_default());
         by_wd.sort_by_key(|x| (x.s("name").parse::<i64>().unwrap_or(0) + 6) % 7);
         let mut by_ticker = group_trades(&trades, |t| t.s("ticker"));
         by_ticker.sort_by_key(|x| -x.i("trades"));
@@ -402,22 +412,74 @@ impl App {
         let cell = |v: Option<&Value>| str_or_empty(v);
         self.store.read(|s| {
             if kind == "trades" {
-                let _ = w.write_record(["opened_at", "closed_at", "ticker", "direction", "size_eur", "entry_price", "exit_price", "net_return_pct", "pnl_eur",
-                                        "exit_reason", "event_type", "verification", "headline", "sources"]);
+                let _ = w.write_record([
+                    "opened_at",
+                    "closed_at",
+                    "ticker",
+                    "direction",
+                    "size_eur",
+                    "entry_price",
+                    "exit_price",
+                    "net_return_pct",
+                    "pnl_eur",
+                    "exit_reason",
+                    "event_type",
+                    "verification",
+                    "headline",
+                    "sources",
+                ]);
                 for t in s.arr("trades") {
-                    let mut r: Vec<String> = ["opened_at", "closed_at", "ticker", "direction", "size_eur", "entry_price", "exit_price", "net_return_pct", "pnl_eur",
-                                              "exit_reason", "event_type", "verification", "headline"].iter().map(|k| cell(t.get(*k))).collect();
+                    let mut r: Vec<String> = [
+                        "opened_at",
+                        "closed_at",
+                        "ticker",
+                        "direction",
+                        "size_eur",
+                        "entry_price",
+                        "exit_price",
+                        "net_return_pct",
+                        "pnl_eur",
+                        "exit_reason",
+                        "event_type",
+                        "verification",
+                        "headline",
+                    ]
+                    .iter()
+                    .map(|k| cell(t.get(*k)))
+                    .collect();
                     r.push(t.arr("sources").iter().map(|x| str_or_empty(Some(x))).collect::<Vec<_>>().join("; "));
                     let _ = w.write_record(r);
                 }
             } else {
-                let _ = w.write_record(["published_at", "source", "title", "url", "topic", "importance", "content_type", "credibility", "summary_ru", "summary_en", "verification"]);
+                let _ = w.write_record([
+                    "published_at",
+                    "source",
+                    "title",
+                    "url",
+                    "topic",
+                    "importance",
+                    "content_type",
+                    "credibility",
+                    "summary_ru",
+                    "summary_en",
+                    "verification",
+                ]);
                 for n in s.arr("news") {
                     let a = &n["analysis"];
                     let topic = if a.has("topic") { cell(a.get("topic")) } else { cell(n.get("topic")) };
-                    let _ = w.write_record([cell(n.get("published_at")), cell(n.get("source")), cell(n.get("title")), cell(n.get("url")), topic,
-                                            cell(a.get("importance")), cell(a.get("content_type")), cell(a.get("credibility")), cell(a.get("summary_ru")),
-                                            cell(a.get("summary_en")), cell(n.pointer("/verification/status"))]);
+                    let _ = w.write_record([
+                        cell(n.get("published_at")),
+                        cell(n.get("source")),
+                        cell(n.get("title")),
+                        cell(n.get("url")),
+                        topic,
+                        cell(a.get("importance")),
+                        cell(a.get("content_type")),
+                        cell(a.get("credibility")),
+                        cell(a.get("summary_ru")),
+                        cell(a.get("summary_en")),
+                        cell(n.pointer("/verification/status")),
+                    ]);
                 }
             }
         });
@@ -530,14 +592,22 @@ impl App {
         let pct = |x: &Value| format!("{:+.2}%", x.f("avg"));
         let verdict = |k: &str| -> Option<(&'static str, String)> {
             match k {
-                "priced_in" if enough(&[&fresh, &late]) => Some((if late.f("avg") < fresh.f("avg") { "yes" } else { "no" },
-                                                                  tr!("свежие сигналы {a}, поздние {b} за 15 мин", a = pct(&fresh), b = pct(&late)))),
-                "verification" if enough(&[&ver, &single]) => Some((if ver.f("avg") > single.f("avg") { "yes" } else { "no" },
-                                                                     tr!("подтверждённые {a}, один источник {b} за 15 мин", a = pct(&ver), b = pct(&single)))),
-                "drift" if enough(&[&h5, &h60]) => Some((if h60.f("avg") > h5.f("avg") && h60.f("avg") > 0.0 { "yes" } else { "no" },
-                                                          tr!("через 5 мин {a}, через 60 мин {b}", a = pct(&h5), b = pct(&h60)))),
-                "reversal" if enough(&[&h5, &h60]) => Some((if h60.f("avg") < h5.f("avg") { "yes" } else { "no" },
-                                                             tr!("через 5 мин {a}, через 60 мин {b}", a = pct(&h5), b = pct(&h60)))),
+                "priced_in" if enough(&[&fresh, &late]) => Some((
+                    if late.f("avg") < fresh.f("avg") { "yes" } else { "no" },
+                    tr!("свежие сигналы {a}, поздние {b} за 15 мин", a = pct(&fresh), b = pct(&late)),
+                )),
+                "verification" if enough(&[&ver, &single]) => Some((
+                    if ver.f("avg") > single.f("avg") { "yes" } else { "no" },
+                    tr!("подтверждённые {a}, один источник {b} за 15 мин", a = pct(&ver), b = pct(&single)),
+                )),
+                "drift" if enough(&[&h5, &h60]) => Some((
+                    if h60.f("avg") > h5.f("avg") && h60.f("avg") > 0.0 { "yes" } else { "no" },
+                    tr!("через 5 мин {a}, через 60 мин {b}", a = pct(&h5), b = pct(&h60)),
+                )),
+                "reversal" if enough(&[&h5, &h60]) => Some((
+                    if h60.f("avg") < h5.f("avg") { "yes" } else { "no" },
+                    tr!("через 5 мин {a}, через 60 мин {b}", a = pct(&h5), b = pct(&h60)),
+                )),
                 _ => None,
             }
         };
@@ -656,7 +726,11 @@ impl App {
             for k in SECRET_KEYS {
                 let v = o.get(*k).and_then(|x| x.as_str()).unwrap_or("").to_string();
                 let chars: Vec<char> = v.chars().collect();
-                let masked = if v.is_empty() { String::new() } else { format!("••••{}", chars[chars.len().saturating_sub(4)..].iter().collect::<String>()) };
+                let masked = if v.is_empty() {
+                    String::new()
+                } else {
+                    format!("••••{}", chars[chars.len().saturating_sub(4)..].iter().collect::<String>())
+                };
                 o.insert(k.to_string(), json!(masked));
             }
         }
@@ -775,8 +849,10 @@ impl App {
             .into_iter()
             .filter(|n| FINNHUB_ALLOWED.iter().any(|(k, _, _)| n.s("source").to_lowercase().contains(k)))
             .take(15)
-            .map(|n| json!({ "source": n["source"], "headline": n["headline"], "url": n["url"],
-                             "time": chrono::DateTime::from_timestamp(n.i("datetime"), 0).map(iso_at) }))
+            .map(|n| {
+                json!({ "source": n["source"], "headline": n["headline"], "url": n["url"],
+                             "time": chrono::DateTime::from_timestamp(n.i("datetime"), 0).map(iso_at) })
+            })
             .collect();
         let mut out = self.store.read(|s| {
             let mut stories: Vec<Value> = s
@@ -804,10 +880,17 @@ impl App {
         });
         let rules: Vec<Value> = self.learner.table().into_iter().filter(|r| r.s("ticker") == t).collect();
         let prof = profile.clone().filter(|p| p.as_object().map(|o| !o.is_empty()).unwrap_or(false));
-        let name = prof.as_ref().map(|p| p.s("name")).filter(|n| !n.is_empty()).map(Value::String).or_else(|| UNIVERSE.get(&t).cloned()).unwrap_or(Value::Null);
+        let name = prof
+            .as_ref()
+            .map(|p| p.s("name"))
+            .filter(|n| !n.is_empty())
+            .map(Value::String)
+            .or_else(|| UNIVERSE.get(&t).cloned())
+            .unwrap_or(Value::Null);
         out["ticker"] = json!(t);
         out["name"] = name;
-        out["quote"] = q.map(|q| json!({ "price": q.price, "prev_close": q.prev_close, "time": iso_at(q.time), "fresh": q.fresh })).unwrap_or(Value::Null);
+        out["quote"] =
+            q.map(|q| json!({ "price": q.price, "prev_close": q.prev_close, "time": iso_at(q.time), "fresh": q.fresh })).unwrap_or(Value::Null);
         out["profile"] = prof.unwrap_or(Value::Null);
         out["recommendations"] = json!(recs.and_then(|r| r.as_array().cloned()).unwrap_or_default().into_iter().take(4).collect::<Vec<_>>());
         out["company_news"] = json!(news);
@@ -883,7 +966,12 @@ impl App {
                         x["story"] = n.get("story").cloned().unwrap_or(Value::Null);
                         x["summary_ru"] = st.get("summary_ru").cloned().unwrap_or(Value::Null);
                         x["summary_en"] = st.get("summary_en").cloned().unwrap_or(Value::Null);
-                        x["importance"] = st.get("importance").filter(|v| !v.is_null()).cloned().or_else(|| n.pointer("/analysis/importance").cloned()).unwrap_or(Value::Null);
+                        x["importance"] = st
+                            .get("importance")
+                            .filter(|v| !v.is_null())
+                            .cloned()
+                            .or_else(|| n.pointer("/analysis/importance").cloned())
+                            .unwrap_or(Value::Null);
                         x["status"] = st.get("status").cloned().unwrap_or(Value::Null);
                         x["topic"] = st.get("topic").filter(|v| !v.is_null()).cloned().or_else(|| n.get("topic").cloned()).unwrap_or(Value::Null);
                         x
@@ -899,7 +987,9 @@ impl App {
                     .and_then(|v| v.as_array())
                     .into_iter()
                     .flatten()
-                    .filter(|t| hit(&[t.s("description"), t.s("comment"), t.s("counter_name"), t.s("category"), str_or_empty(t.get("amount"))].join(" ")))
+                    .filter(|t| {
+                        hit(&[t.s("description"), t.s("comment"), t.s("counter_name"), t.s("category"), str_or_empty(t.get("amount"))].join(" "))
+                    })
                     .take(30)
                     .map(|t| {
                         let mut x = slice(t, &["id", "time", "amount", "currency", "description", "category"]);
@@ -911,7 +1001,12 @@ impl App {
             }
         });
         if scope == "all" || scope == "tickers" {
-            let t: Vec<Value> = UNIVERSE.iter().filter(|(t, n)| hit(&format!("{t} {}", str_or_empty(Some(n))))).take(10).map(|(t, n)| json!({ "ticker": t, "name": n })).collect();
+            let t: Vec<Value> = UNIVERSE
+                .iter()
+                .filter(|(t, n)| hit(&format!("{t} {}", str_or_empty(Some(n)))))
+                .take(10)
+                .map(|(t, n)| json!({ "ticker": t, "name": n }))
+                .collect();
             out.insert("tickers".into(), json!(t));
         }
         Value::Object(out)
@@ -1005,7 +1100,9 @@ impl App {
                 .filter(|t| !MONTH.is_match(&q.s("month")) || finance::month_of(t) == q.s("month"))
                 .filter(|t| q.s("category").is_empty() || t.s("category") == q.s("category"))
                 .filter(|t| q.s("account").is_empty() || t.s("account") == q.s("account"))
-                .filter(|t| needle.is_empty() || format!("{} {} {}", t.s("description"), t.s("comment"), t.s("counter_name")).to_lowercase().contains(&needle))
+                .filter(|t| {
+                    needle.is_empty() || format!("{} {} {}", t.s("description"), t.s("comment"), t.s("counter_name")).to_lowercase().contains(&needle)
+                })
                 .collect();
             let names: std::collections::HashMap<String, Value> = fin.arr("accounts").iter().map(|a| (a.s("id"), a["name"].clone())).collect();
             json!({ "total": list.len(), "transactions": list.iter().take(500).map(|t| {
@@ -1158,7 +1255,11 @@ impl App {
 
 fn weighted(a: &Value, b: &Value) -> f64 {
     let n = a.i("n") + b.i("n");
-    if n == 0 { 0.0 } else { round((a.f("avg") * a.i("n") as f64 + b.f("avg") * b.i("n") as f64) / n as f64, 3) }
+    if n == 0 {
+        0.0
+    } else {
+        round((a.f("avg") * a.i("n") as f64 + b.f("avg") * b.i("n") as f64) / n as f64, 3)
+    }
 }
 
 fn max_drawdown(elog: &[Value]) -> f64 {

@@ -83,7 +83,11 @@ impl Shadow {
 
     fn quote(&self, t: &str) -> Option<f64> {
         let q = self.market.quote(t)?;
-        if q.fresh && q.price > 0.0 && !self.market.demo() { Some(q.price) } else { None }
+        if q.fresh && q.price > 0.0 && !self.market.demo() {
+            Some(q.price)
+        } else {
+            None
+        }
     }
 
     pub fn scan(&self) {
@@ -93,7 +97,12 @@ impl Shadow {
                 .and_then(|v| v.as_object())
                 .map(|o| {
                     o.values()
-                        .filter(|st| !st.b("shadowed") && !st.arr("signals").is_empty() && st.s("status") != "rejected" && minutes_since(&st.s("first_seen")) <= MAX_AGE_MIN)
+                        .filter(|st| {
+                            !st.b("shadowed")
+                                && !st.arr("signals").is_empty()
+                                && st.s("status") != "rejected"
+                                && minutes_since(&st.s("first_seen")) <= MAX_AGE_MIN
+                        })
                         .cloned()
                         .collect()
                 })
@@ -266,7 +275,10 @@ impl Shadow {
                 let rows: Vec<&Value> = stats
                     .iter()
                     .filter(|(k, _)| k.starts_with(&prefix))
-                    .flat_map(|(_, v)| { let hs = &hs; ["verified", "single"].iter().filter_map(move |var| v.get(*var).and_then(|x| x.get(hs))).collect::<Vec<_>>() })
+                    .flat_map(|(_, v)| {
+                        let hs = &hs;
+                        ["verified", "single"].iter().filter_map(move |var| v.get(*var).and_then(|x| x.get(hs))).collect::<Vec<_>>()
+                    })
                     .collect();
                 let a = agg(&rows);
                 if a.i("n") >= MIN_SAMPLES * 2 && best.map(|b| a.f("avg") > b.1).unwrap_or(true) {
@@ -366,22 +378,54 @@ impl Shadow {
         match dim {
             "variant" => x.s("variant"),
             "event" => x.s("event"),
-            "regime" => if x.s("regime").is_empty() { "unknown".into() } else { x.s("regime") },
+            "regime" => {
+                if x.s("regime").is_empty() {
+                    "unknown".into()
+                } else {
+                    x.s("regime")
+                }
+            }
             "hour" => {
                 let h = x.i("hour");
-                if h < 9 { "00–09" } else if h < 15 { "09–15" } else if h < 22 { "15–22" } else { "22–24" }.into()
+                if h < 9 {
+                    "00–09"
+                } else if h < 15 {
+                    "09–15"
+                } else if h < 22 {
+                    "15–22"
+                } else {
+                    "22–24"
+                }
+                .into()
             }
             "wday" => x.i("wday").to_string(),
             "confidence" => {
                 let c = x.f("confidence");
-                if c >= 0.8 { "0.8+" } else if c >= 0.6 { "0.6–0.8" } else { "<0.6" }.into()
+                if c >= 0.8 {
+                    "0.8+"
+                } else if c >= 0.6 {
+                    "0.6–0.8"
+                } else {
+                    "<0.6"
+                }
+                .into()
             }
             "sources" => {
                 let n = x.i("sources_n");
-                if n >= 3 { "3+".into() } else { n.to_string() }
+                if n >= 3 {
+                    "3+".into()
+                } else {
+                    n.to_string()
+                }
             }
             "direction" => x.s("dir"),
-            _ => if x.s("ticker").starts_with("BINANCE:") { "crypto".into() } else { "stocks".into() },
+            _ => {
+                if x.s("ticker").starts_with("BINANCE:") {
+                    "crypto".into()
+                } else {
+                    "stocks".into()
+                }
+            }
         }
     }
 
@@ -450,7 +494,8 @@ impl Shadow {
                             let mut r = json!({ "rule": rule, "event_type": p.first(), "ticker": p.get(1), "direction": p.get(2) });
                             for h in HORIZONS {
                                 let hs = h.to_string();
-                                let rows: Vec<&Value> = ["verified", "single", "late"].iter().filter_map(|var| v.get(*var).and_then(|x| x.get(&hs))).collect();
+                                let rows: Vec<&Value> =
+                                    ["verified", "single", "late"].iter().filter_map(|var| v.get(*var).and_then(|x| x.get(&hs))).collect();
                                 r[format!("h{h}")] = agg(&rows);
                             }
                             r

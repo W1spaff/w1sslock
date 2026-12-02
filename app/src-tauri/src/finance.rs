@@ -1,9 +1,9 @@
 //! Personal accounting: categories, own-transfer detection, budgets,
 //! subscriptions, NBU rates and the AI helper. Money in major units, base currency UAH.
+use crate::llm;
 use crate::store::Store;
 use crate::tr;
 use crate::util::*;
-use crate::llm;
 use chrono::{Local, TimeZone};
 use regex::Regex;
 use serde_json::{json, Map, Value};
@@ -11,15 +11,45 @@ use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
 pub fn currency(code: i64) -> Option<&'static str> {
-    Some(match code { 980 => "UAH", 840 => "USD", 978 => "EUR", 985 => "PLN", 826 => "GBP", 756 => "CHF", _ => return None })
+    Some(match code {
+        980 => "UAH",
+        840 => "USD",
+        978 => "EUR",
+        985 => "PLN",
+        826 => "GBP",
+        756 => "CHF",
+        _ => return None,
+    })
 }
 
 pub const CATEGORIES: &[&str] = &[
-    "Продукты", "Кафе и рестораны", "Транспорт", "Такси", "Авто и топливо", "Коммунальные услуги",
-    "Связь и интернет", "Подписки и цифровое", "Здоровье и аптеки", "Одежда и обувь", "Электроника",
-    "Дом и ремонт", "Покупки и маркетплейсы", "Доставка и почта", "Развлечения и спорт", "Путешествия",
-    "Образование и книги", "Красота", "Наличные", "Переводы людям", "Донаты и благотворительность",
-    "Налоги и госуслуги", "Инвестиции", "Комиссии банка", "Другое", "Доход", "Между своими счетами",
+    "Продукты",
+    "Кафе и рестораны",
+    "Транспорт",
+    "Такси",
+    "Авто и топливо",
+    "Коммунальные услуги",
+    "Связь и интернет",
+    "Подписки и цифровое",
+    "Здоровье и аптеки",
+    "Одежда и обувь",
+    "Электроника",
+    "Дом и ремонт",
+    "Покупки и маркетплейсы",
+    "Доставка и почта",
+    "Развлечения и спорт",
+    "Путешествия",
+    "Образование и книги",
+    "Красота",
+    "Наличные",
+    "Переводы людям",
+    "Донаты и благотворительность",
+    "Налоги и госуслуги",
+    "Инвестиции",
+    "Комиссии банка",
+    "Другое",
+    "Доход",
+    "Между своими счетами",
 ];
 pub const NON_SPENDING: &[&str] = &["Доход", "Между своими счетами"];
 
@@ -66,12 +96,32 @@ pub fn mcc_category(mcc: i64) -> Option<&'static str> {
 }
 
 static OWN_TRANSFER: LazyLock<Regex> = LazyLock::new(|| {
-    let words = ["на банку", "з банки", "поповнення банки", "на чорну картку", "з чорної картки", "на білу картку", "з білої картки", "між власними",
-                 "переказ між", "на свою картку", "зі своєї картки", "own account", "between own", "обмін валют", "купівля валют", "продаж валют", "конвертація"];
+    let words = [
+        "на банку",
+        "з банки",
+        "поповнення банки",
+        "на чорну картку",
+        "з чорної картки",
+        "на білу картку",
+        "з білої картки",
+        "між власними",
+        "переказ між",
+        "на свою картку",
+        "зі своєї картки",
+        "own account",
+        "between own",
+        "обмін валют",
+        "купівля валют",
+        "продаж валют",
+        "конвертація",
+    ];
     Regex::new(&format!(r"(?i)\A({})", words.join("|"))).unwrap()
 });
-static INCOME_WORDS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)(зарплат|заробітн|salary|аванс|кешбек|cashback|відсотки|проценты|dividend|дивіденд|повернення коштів від)").unwrap());
-static DONATION_WORDS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)(повернись живим|prytula|притул|come back alive|united24|savelife|збір|на дрон|зсу|донат)").unwrap());
+static INCOME_WORDS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)(зарплат|заробітн|salary|аванс|кешбек|cashback|відсотки|проценты|dividend|дивіденд|повернення коштів від)").unwrap()
+});
+static DONATION_WORDS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)(повернись живим|prytula|притул|come back alive|united24|savelife|збір|на дрон|зсу|донат)").unwrap());
 static P2P_WORDS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)(переказ|перевод|transfer|від:|кому:)").unwrap());
 static FEE_WORDS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)(комісі|commission|fee\b)").unwrap());
 static NORM_A: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[0-9*#№]+").unwrap());
@@ -367,8 +417,10 @@ impl FinanceAssistant {
         groups.truncate(if llm::is_local(&self.store) { 25 } else { BATCH });
         let items: Vec<Value> = groups
             .iter()
-            .map(|(k, t)| json!({ "key": k, "description": t.s("description"), "comment": t.s("comment").chars().take(80).collect::<String>(),
-                                   "amount": t["amount"], "currency": t["currency"], "mcc": t["mcc"] }))
+            .map(|(k, t)| {
+                json!({ "key": k, "description": t.s("description"), "comment": t.s("comment").chars().take(80).collect::<String>(),
+                                   "amount": t["amount"], "currency": t["currency"], "mcc": t["mcc"] })
+            })
             .collect();
         let schema = json!({
             "type": "object",
@@ -377,7 +429,8 @@ impl FinanceAssistant {
                 "required": ["key", "category"], "additionalProperties": false } } },
             "required": ["items"], "additionalProperties": false
         });
-        let system = "You categorize Ukrainian personal bank transactions (monobank, Sense Bank). Descriptions are usually Ukrainian merchant names. \
+        let system =
+            "You categorize Ukrainian personal bank transactions (monobank, Sense Bank). Descriptions are usually Ukrainian merchant names. \
                       Pick the single best category from the allowed list. Use 'Між своими'-style own transfers -> 'Между своими счетами', \
                       salary/incoming payments -> 'Доход', person-to-person transfers -> 'Переводы людям', and 'Другое' only if truly unclear.";
         let res = llm::ask(&self.store, system, &Value::Array(items).to_string(), Some(&schema), "low", 4000)

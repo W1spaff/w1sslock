@@ -21,6 +21,8 @@ mod market;
 mod monobank;
 mod news;
 mod notifier;
+#[cfg(test)]
+mod port_tests;
 mod reader;
 mod research;
 mod shadow;
@@ -29,8 +31,6 @@ mod strategies;
 mod terminal;
 #[cfg(test)]
 mod testkit;
-#[cfg(test)]
-mod port_tests;
 mod tls;
 mod trader;
 mod translator;

@@ -174,7 +174,13 @@ impl Monobank {
         });
         self.store.status("monobank", json!({ "ok": true }));
         if added > 0 {
-            log(tr!("monobank: {acc} {from}–{to}: +{n} операций", acc = acc.s("name"), from = local_fmt(from, "%d.%m.%Y"), to = local_fmt(to, "%d.%m.%Y"), n = added));
+            log(tr!(
+                "monobank: {acc} {from}–{to}: +{n} операций",
+                acc = acc.s("name"),
+                from = local_fmt(from, "%d.%m.%Y"),
+                to = local_fmt(to, "%d.%m.%Y"),
+                n = added
+            ));
         }
     }
 }

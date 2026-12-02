@@ -110,8 +110,11 @@ fn assign_stories(news: &mut [Value], stories: &mut Map<String, Value>) {
         }
         if !stories.contains_key(&key) {
             let desc = if a.has("story_description") { a.s("story_description") } else { n.s("title") };
-            stories.insert(key.clone(), json!({ "key": key, "description": desc, "first_seen": n.s("published_at"), "tokens": toks,
-                                               "traded": false, "status": "single_source" }));
+            stories.insert(
+                key.clone(),
+                json!({ "key": key, "description": desc, "first_seen": n.s("published_at"), "tokens": toks,
+                                               "traded": false, "status": "single_source" }),
+            );
             for t in &toks {
                 index.entry(t.clone()).or_default().push(key.clone());
             }
@@ -138,7 +141,10 @@ fn evaluate(st: &mut Value, news: &mut [Value], idx: &[usize], cfg: &Value) {
             n.i("tier") <= 2
                 && USABLE.contains(&a.s("content_type").as_str())
                 && a.f("credibility") >= 0.5
-                && match (parse_time(&n.s("published_at")), window_end) { (Some(p), Some(w)) => p <= w, _ => false }
+                && match (parse_time(&n.s("published_at")), window_end) {
+                    (Some(p), Some(w)) => p <= w,
+                    _ => false,
+                }
         })
         .collect();
     let mut owners: Vec<String> = vec![];
@@ -159,7 +165,12 @@ fn evaluate(st: &mut Value, news: &mut [Value], idx: &[usize], cfg: &Value) {
     };
     if ["verified_official", "corroborated"].contains(&status) && !st.has("verified_at") {
         st["verified_at"] = json!(iso());
-        log(tr!("Проверено: «{d}» — {s} ({n} изд.)", d = st.s("description").chars().take(80).collect::<String>(), s = tr!(status_ru(status)), n = owners.len()));
+        log(tr!(
+            "Проверено: «{d}» — {s} ({n} изд.)",
+            d = st.s("description").chars().take(80).collect::<String>(),
+            s = tr!(status_ru(status)),
+            n = owners.len()
+        ));
     }
     let first = items.first().copied();
     let lead = usable.first().copied().or(first);
@@ -180,9 +191,15 @@ fn evaluate(st: &mut Value, news: &mut [Value], idx: &[usize], cfg: &Value) {
     st["importance"] = json!(usable.iter().map(|n| n["analysis"].i("importance")).max().unwrap_or(1));
     st["topic"] = lead.map(|n| if n["analysis"].has("topic") { n["analysis"]["topic"].clone() } else { n["topic"].clone() }).unwrap_or(Value::Null);
     st["url"] = best_tier.map(|n| n["url"].clone()).unwrap_or(Value::Null);
-    st["summary_ru"] = items.iter().find(|n| n["analysis"].s("engine") != "rules" && n["analysis"].has("summary_ru")).map(|n| n["analysis"]["summary_ru"].clone()).unwrap_or(Value::Null);
+    st["summary_ru"] = items
+        .iter()
+        .find(|n| n["analysis"].s("engine") != "rules" && n["analysis"].has("summary_ru"))
+        .map(|n| n["analysis"]["summary_ru"].clone())
+        .unwrap_or(Value::Null);
     st["summary_en"] = items.iter().find(|n| n["analysis"].has("summary_en")).map(|n| n["analysis"]["summary_en"].clone()).unwrap_or(Value::Null);
-    st["summary_orig"] = lead.map(|n| if n["analysis"].has("summary_orig") { n["analysis"]["summary_orig"].clone() } else { n["title"].clone() }).unwrap_or(Value::Null);
+    st["summary_orig"] = lead
+        .map(|n| if n["analysis"].has("summary_orig") { n["analysis"]["summary_orig"].clone() } else { n["title"].clone() })
+        .unwrap_or(Value::Null);
     st["title_ru"] = lead.map(|n| n["analysis"].get("title_ru").cloned().unwrap_or(Value::Null)).unwrap_or(Value::Null);
     st["title_en"] = lead.map(|n| n["analysis"].get("title_en").cloned().unwrap_or(Value::Null)).unwrap_or(Value::Null);
     let ver = json!({ "status": status, "status_ru": status_ru(status), "owners": owners.len() });

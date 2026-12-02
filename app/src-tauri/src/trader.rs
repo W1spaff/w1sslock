@@ -9,8 +9,14 @@ use serde_json::{json, Value};
 use std::sync::{Arc, OnceLock};
 
 /// Cost per side (broker fee + half the spread) by liquidity; anything not listed uses Settings.
-pub const LIQUID_ETFS: &[&str] = &["SPY", "QQQ", "IWM", "DIA", "TLT", "IEF", "SHY", "GLD", "SLV", "XLE", "XLF", "XLK", "XLV", "XLU", "XLP", "XLY", "XLB", "XLI", "XLC", "XLRE", "EEM", "FXI", "EWG", "EWJ"];
-pub const LARGE_STOCKS: &[&str] = &["AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AMD", "INTC", "JPM", "GS", "XOM", "CVX", "PFE", "LLY", "WMT", "BA", "TSM", "LMT", "RTX", "NOC", "GD", "CAT"];
+pub const LIQUID_ETFS: &[&str] = &[
+    "SPY", "QQQ", "IWM", "DIA", "TLT", "IEF", "SHY", "GLD", "SLV", "XLE", "XLF", "XLK", "XLV", "XLU", "XLP", "XLY", "XLB", "XLI", "XLC", "XLRE",
+    "EEM", "FXI", "EWG", "EWJ",
+];
+pub const LARGE_STOCKS: &[&str] = &[
+    "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AMD", "INTC", "JPM", "GS", "XOM", "CVX", "PFE", "LLY", "WMT", "BA", "TSM", "LMT",
+    "RTX", "NOC", "GD", "CAT",
+];
 
 pub fn cost_pct(ticker: &str, cfg: &Value) -> f64 {
     if LIQUID_ETFS.contains(&ticker) {
@@ -127,7 +133,8 @@ impl Learner {
                     o.iter()
                         .map(|(k, r)| {
                             let p: Vec<&str> = k.split('|').collect();
-                            let (w, label) = if r.f("n") < MIN_TRADES { (1.0, "новое правило — проверяем") } else { weight_for_stats(r) };
+                            let (w, label) =
+                                if r.f("n") < MIN_TRADES { (1.0, "новое правило — проверяем") } else { weight_for_stats(r) };
                             let n = r.f("n").max(1.0);
                             json!({ "rule": k, "event_type": p.first(), "ticker": p.get(1), "direction": p.get(2), "trades": r.i("n"),
                                     "win_rate": round(r.f("wins") / n * 100.0, 1), "avg_return_pct": round(r.f("sum_ret") / n, 3),
@@ -198,11 +205,19 @@ impl Trader {
     }
 
     pub fn max_trades(cfg: &Value) -> i64 {
-        if cfg.b("learning_mode") { cfg.i("max_trades_per_day").max(40) } else { cfg.i("max_trades_per_day") }
+        if cfg.b("learning_mode") {
+            cfg.i("max_trades_per_day").max(40)
+        } else {
+            cfg.i("max_trades_per_day")
+        }
     }
 
     pub fn max_open(cfg: &Value) -> i64 {
-        if cfg.b("learning_mode") { cfg.i("max_open_positions").max(15) } else { cfg.i("max_open_positions") }
+        if cfg.b("learning_mode") {
+            cfg.i("max_open_positions").max(15)
+        } else {
+            cfg.i("max_open_positions")
+        }
     }
 
     fn set_benchmark(&self) {
@@ -224,7 +239,10 @@ impl Trader {
                 .and_then(|v| v.as_object())
                 .map(|o| {
                     o.values()
-                        .filter(|st| !st.b("traded") && (st.has("verified_at") || (single_ok && st.s("status") == "single_source" && !st.arr("signals").is_empty())))
+                        .filter(|st| {
+                            !st.b("traded")
+                                && (st.has("verified_at") || (single_ok && st.s("status") == "single_source" && !st.arr("signals").is_empty()))
+                        })
                         .cloned()
                         .collect()
                 })
@@ -312,8 +330,26 @@ impl Trader {
             Some(s) => s.i("hold"),
             None => self.shadow.best_hold(&st.s("event_type")).unwrap_or(cfg.i("hold_minutes")),
         };
-        let tp_pct = match &strat { Some(s) => if s.has("tp") { s.f("tp") } else { 100.0 }, None => cfg.f("take_profit_pct") };
-        let sl_pct = match &strat { Some(s) => if s.has("sl") { s.f("sl") } else { HARD_STOP_PCT }, None => cfg.f("stop_loss_pct") };
+        let tp_pct = match &strat {
+            Some(s) => {
+                if s.has("tp") {
+                    s.f("tp")
+                } else {
+                    100.0
+                }
+            }
+            None => cfg.f("take_profit_pct"),
+        };
+        let sl_pct = match &strat {
+            Some(s) => {
+                if s.has("sl") {
+                    s.f("sl")
+                } else {
+                    HARD_STOP_PCT
+                }
+            }
+            None => cfg.f("stop_loss_pct"),
+        };
         let used: f64 = self.store.read(|s| s.arr("positions").iter().map(|p| p.f("size_eur")).sum());
         let free = self.equity() - used;
         size = size.min(free);
@@ -333,8 +369,14 @@ impl Trader {
             "rule": rule, "weight": w, "weight_label": wlabel, "regime": regime, "demo": self.market.demo(), "fee_pct": cost_pct(&t, cfg)
         });
         self.store.with(|s| arr_mut(s, "positions").push(pos));
-        log(tr!("ОТКРЫТО {t} {dir} {size}€ @ {price} — {h}", t = t, dir = sg.s("direction"), size = size, price = q.price,
-                h = st.s("headline").chars().take(70).collect::<String>()));
+        log(tr!(
+            "ОТКРЫТО {t} {dir} {size}€ @ {price} — {h}",
+            t = t,
+            dir = sg.s("direction"),
+            size = size,
+            price = q.price,
+            h = st.s("headline").chars().take(70).collect::<String>()
+        ));
         tr!("{l}: ОТКРЫТА позиция {size}€ (вес {w}, {wl})", l = label, size = size.round() as i64, w = round(w, 2), wl = tr!(wlabel))
     }
 
@@ -391,7 +433,13 @@ impl Trader {
             arr_mut(s, "trades").push(t2);
         });
         self.learner.record(&trade);
-        log(tr!("ЗАКРЫТО {t} {reason}: {pnl}€ ({pct}%)", t = p.s("ticker"), reason = tr!(reason), pnl = fmt_signed(trade.f("pnl_eur"), 2), pct = fmt_signed(net, 2)));
+        log(tr!(
+            "ЗАКРЫТО {t} {reason}: {pnl}€ ({pct}%)",
+            t = p.s("ticker"),
+            reason = tr!(reason),
+            pnl = fmt_signed(trade.f("pnl_eur"), 2),
+            pct = fmt_signed(net, 2)
+        ));
     }
 
     fn snapshot_equity(&self) {
@@ -414,9 +462,22 @@ impl Trader {
 
     /// Trades closed today (local time) plus open positions count towards the daily limits.
     pub fn today_trades(&self) -> Vec<Value> {
-        let start = chrono::Local::now().date_naive().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(chrono::Local).single().map(|t| t.with_timezone(&chrono::Utc));
+        let start = chrono::Local::now()
+            .date_naive()
+            .and_hms_opt(0, 0, 0)
+            .unwrap()
+            .and_local_timezone(chrono::Local)
+            .single()
+            .map(|t| t.with_timezone(&chrono::Utc));
         self.store.read(|s| {
-            let mut out: Vec<Value> = s.arr("trades").into_iter().filter(|x| match (parse_time(&x.s("closed_at")), start) { (Some(t), Some(st)) => t >= st, _ => false }).collect();
+            let mut out: Vec<Value> = s
+                .arr("trades")
+                .into_iter()
+                .filter(|x| match (parse_time(&x.s("closed_at")), start) {
+                    (Some(t), Some(st)) => t >= st,
+                    _ => false,
+                })
+                .collect();
             for p in s.arr("positions") {
                 let mut q = p.clone();
                 q["pnl_eur"] = fnum(p.f("unrealized_eur"));

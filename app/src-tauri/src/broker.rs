@@ -45,7 +45,11 @@ pub fn pnum(v: Option<&Value>) -> Option<f64> {
         return None;
     }
     let f: f64 = s.parse().unwrap_or(0.0);
-    if f > 0.0 { Some(f) } else { None }
+    if f > 0.0 {
+        Some(f)
+    } else {
+        None
+    }
 }
 
 fn fmtp(v: Option<f64>, sp: &Value) -> String {
@@ -82,7 +86,8 @@ impl Broker {
         self.store.with(|s| {
             let m = mt(s);
             let o = m.as_object_mut().unwrap();
-            o.entry("account").or_insert_with(|| json!({ "currency": CURRENCY, "balance": START_BALANCE, "deposit": START_BALANCE, "created_at": iso() }));
+            o.entry("account")
+                .or_insert_with(|| json!({ "currency": CURRENCY, "balance": START_BALANCE, "deposit": START_BALANCE, "created_at": iso() }));
             for k in ["positions", "orders", "deals", "messages"] {
                 o.entry(k).or_insert(json!([]));
             }
@@ -152,12 +157,18 @@ impl Broker {
         let _g = self.exec_lock.lock().unwrap();
         let tid = ticket_id.to_string();
         let ticket = self.store.with(|s| obj_mut(mt(s), "tickets").remove(&tid)); // one use only
-        let Some(ticket) = ticket else { return Err(tr!("Подтверждение не найдено или уже использовано — ордер не отправлен повторно")) };
+        let Some(ticket) = ticket else {
+            return Err(tr!("Подтверждение не найдено или уже использовано — ордер не отправлен повторно"));
+        };
         if chrono::Utc::now().timestamp() > ticket.i("expires") {
             return Err(tr!("Подтверждение устарело — проверьте цену и подтвердите заново"));
         }
         let pr = &ticket["params"];
-        if pr.s("op") == "close" { self.do_close(pr, ticket.f("price")) } else { self.do_open(pr, ticket.f("price")) }
+        if pr.s("op") == "close" {
+            self.do_close(pr, ticket.f("price"))
+        } else {
+            self.do_open(pr, ticket.f("price"))
+        }
     }
 
     // ---------------------------------------------------------------- modify / cancel (no trade happens)
@@ -167,7 +178,9 @@ impl Broker {
         let tp = pnum(params.get("tp"));
         let price = pnum(params.get("price"));
         let found = self.store.read(|s| {
-            ["positions", "orders"].iter().find_map(|k| s.pointer(&format!("/mt/{k}")).and_then(|v| v.as_array()).and_then(|a| a.iter().find(|p| p.i("id") == id).cloned()))
+            ["positions", "orders"]
+                .iter()
+                .find_map(|k| s.pointer(&format!("/mt/{k}")).and_then(|v| v.as_array()).and_then(|a| a.iter().find(|p| p.i("id") == id).cloned()))
         });
         let Some(found) = found else { return Err(tr!("Позиция или ордер не найдены")) };
         let q = self.feed.quote(&found.s("symbol"));
@@ -200,7 +213,10 @@ impl Broker {
                 }
             }
         });
-        self.message("modify", &tr!("#{id} {sym}: изменено — SL {sl}, TP {tp}", id = id, sym = found.s("symbol"), sl = fmtp(sl, &sp), tp = fmtp(tp, &sp)));
+        self.message(
+            "modify",
+            &tr!("#{id} {sym}: изменено — SL {sl}, TP {tp}", id = id, sym = found.s("symbol"), sl = fmtp(sl, &sp), tp = fmtp(tp, &sp)),
+        );
         Ok(true)
     }
 
@@ -343,26 +359,42 @@ impl Broker {
         let acc = self.snapshot(None);
         let free_after = acc.f("free_margin") - margin;
         let level_after = if acc.f("margin") + margin > 0.0 { Some(acc.f("equity") / (acc.f("margin") + margin) * 100.0) } else { None };
-        let loss_sl = sl.map(|s| (if side == "buy" { entry - s } else { s - entry }) * units + if typ == "market" { 0.0 } else { spread(&q) * units });
+        let loss_sl =
+            sl.map(|s| (if side == "buy" { entry - s } else { s - entry }) * units + if typ == "market" { 0.0 } else { spread(&q) * units });
         let profit_tp = tp.map(|t| (if side == "buy" { t - entry } else { entry - t }) * units);
         if typ == "market" && free_after < 0.0 {
-            errors.push(tr!("Недостаточно свободной маржи: нужно {m}, свободно {f}", m = money(margin, false), f = money(acc.f("free_margin"), false)));
+            errors.push(tr!(
+                "Недостаточно свободной маржи: нужно {m}, свободно {f}",
+                m = money(margin, false),
+                f = money(acc.f("free_margin"), false)
+            ));
         }
         if sl.is_none() {
             warnings.push(tr!("Без стоп-лосса убыток ничем не ограничен"));
         }
         if let Some(l) = loss_sl {
             if acc.f("equity") > 0.0 && l / acc.f("equity") > 0.02 {
-                warnings.push(tr!("При стопе потеря составит {p}% средств — профессионалы рискуют 0,5–2 % на сделку", p = round(l / acc.f("equity") * 100.0, 1)));
+                warnings.push(tr!(
+                    "При стопе потеря составит {p}% средств — профессионалы рискуют 0,5–2 % на сделку",
+                    p = round(l / acc.f("equity") * 100.0, 1)
+                ));
             }
         }
         if let Some(la) = level_after {
             if la < 300.0 && typ == "market" {
-                warnings.push(tr!("Уровень маржи после сделки {l}% — при {so}% позиции закрываются принудительно", l = la.round() as i64, so = STOP_OUT as i64));
+                warnings.push(tr!(
+                    "Уровень маржи после сделки {l}% — при {so}% позиции закрываются принудительно",
+                    l = la.round() as i64,
+                    so = STOP_OUT as i64
+                ));
             }
         }
         if acc.f("equity") > 0.0 && notional > acc.f("equity") * 3.0 {
-            warnings.push(tr!("Объём позиции {n} — в {x} раз больше средств на счёте", n = money(notional, false), x = round(notional / acc.f("equity"), 1)));
+            warnings.push(tr!(
+                "Объём позиции {n} — в {x} раз больше средств на счёте",
+                n = money(notional, false),
+                x = round(notional / acc.f("equity"), 1)
+            ));
         }
         if !q.b("spread_real") {
             warnings.push(tr!("Спред расчётный: бесплатный источник не даёт цен покупки и продажи"));
@@ -416,8 +448,17 @@ impl Broker {
                             "price": round(pr.f("price"), digits), "sl": pr.get("sl"), "tp": pr.get("tp"), "time": iso() });
             let o2 = o.clone();
             self.store.with(|s| arr_mut(mt(s), "orders").push(o2));
-            self.message("order", &tr!("#{id} {sym}: {t} {v} @ {p} — отложенный ордер размещён", id = id, sym = sym, t = order_name(&pr.s("side"), &pr.s("type")),
-                                       v = pr.f("volume"), p = fmtp(Some(o.f("price")), &sp)));
+            self.message(
+                "order",
+                &tr!(
+                    "#{id} {sym}: {t} {v} @ {p} — отложенный ордер размещён",
+                    id = id,
+                    sym = sym,
+                    t = order_name(&pr.s("side"), &pr.s("type")),
+                    v = pr.f("volume"),
+                    p = fmtp(Some(o.f("price")), &sp)
+                ),
+            );
             return Ok(json!({ "ok": true, "order": o }));
         }
         if !q.b("tradable") {
@@ -425,7 +466,11 @@ impl Broker {
         }
         let price = if pr.s("side") == "buy" { q.f("ask") } else { q.f("bid") };
         if preview_price > 0.0 && ((price - preview_price) / preview_price).abs() > MAX_SLIPPAGE {
-            return Err(tr!("Цена изменилась ({a} → {b}) — проверьте и подтвердите заново", a = fmtp(Some(preview_price), &sp), b = fmtp(Some(price), &sp)));
+            return Err(tr!(
+                "Цена изменилась ({a} → {b}) — проверьте и подтвердите заново",
+                a = fmtp(Some(preview_price), &sp),
+                b = fmtp(Some(price), &sp)
+            ));
         }
         let (sl, tp) = (pnum(pr.get("sl")), pnum(pr.get("tp")));
         if let Some(e) = check_stops(&pr.s("side"), price, sl, tp, &sp) {
@@ -434,7 +479,11 @@ impl Broker {
         let margin = pr.f("volume") * sp.f("contract") * price / sp.f("leverage");
         let acc = self.snapshot(None);
         if acc.f("free_margin") < margin {
-            return Err(tr!("Недостаточно свободной маржи: нужно {m}, свободно {f}", m = money(margin, false), f = money(acc.f("free_margin"), false)));
+            return Err(tr!(
+                "Недостаточно свободной маржи: нужно {m}, свободно {f}",
+                m = money(margin, false),
+                f = money(acc.f("free_margin"), false)
+            ));
         }
         let pos = self.open_position(&sym, &pr.s("side"), pr.f("volume"), price, sl, tp, None);
         Ok(json!({ "ok": true, "position": pos }))
@@ -451,7 +500,11 @@ impl Broker {
         let price = if p.s("side") == "buy" { q.f("bid") } else { q.f("ask") };
         let sp = spec(&p.s("symbol")).unwrap_or(json!({}));
         if preview_price > 0.0 && ((price - preview_price) / preview_price).abs() > MAX_SLIPPAGE {
-            return Err(tr!("Цена изменилась ({a} → {b}) — проверьте и подтвердите заново", a = fmtp(Some(preview_price), &sp), b = fmtp(Some(price), &sp)));
+            return Err(tr!(
+                "Цена изменилась ({a} → {b}) — проверьте и подтвердите заново",
+                a = fmtp(Some(preview_price), &sp),
+                b = fmtp(Some(price), &sp)
+            ));
         }
         Ok(json!({ "ok": true, "deal": self.close_position(id, price, "manual") }))
     }
@@ -464,7 +517,17 @@ impl Broker {
                           "sl": opt_f(sl), "tp": opt_f(tp), "margin": round(vol * sp.f("contract") * price / sp.f("leverage"), 2) });
         let p2 = pos.clone();
         self.store.with(|s| arr_mut(mt(s), "positions").push(p2));
-        self.message("deal", &tr!("#{id} {sym}: {side} {v} @ {p} — позиция открыта", id = id, sym = sym, side = side, v = vol, p = fmtp(Some(pos.f("open_price")), &sp)));
+        self.message(
+            "deal",
+            &tr!(
+                "#{id} {sym}: {side} {v} @ {p} — позиция открыта",
+                id = id,
+                sym = sym,
+                side = side,
+                v = vol,
+                p = fmtp(Some(pos.f("open_price")), &sp)
+            ),
+        );
         pos
     }
 
@@ -476,7 +539,10 @@ impl Broker {
             let idx = positions.iter().position(|x| x.i("id") == id)?;
             let p = positions.remove(idx);
             let sp = spec(&p.s("symbol"))?;
-            let profit = round((if p.s("side") == "buy" { price - p.f("open_price") } else { p.f("open_price") - price }) * p.f("volume") * sp.f("contract"), 2);
+            let profit = round(
+                (if p.s("side") == "buy" { price - p.f("open_price") } else { p.f("open_price") - price }) * p.f("volume") * sp.f("contract"),
+                2,
+            );
             let bal = m["account"].f("balance");
             m["account"]["balance"] = fnum(round(bal + profit, 2));
             let mut d = p.clone();
@@ -497,9 +563,23 @@ impl Broker {
         });
         let Some(deal) = deal else { return Value::Null };
         let sp = spec(&deal.s("symbol")).unwrap_or(json!({}));
-        let why = match reason { "manual" => tr!("закрыта"), "sl" => tr!("сработал стоп-лосс"), "tp" => tr!("сработал тейк-профит"), _ => tr!("ПРИНУДИТЕЛЬНО закрыта (стоп-аут)") };
-        self.message(if reason == "manual" { "deal" } else { reason }, &tr!("#{id} {sym}: {why} @ {p}, результат {pnl}", id = id, sym = deal.s("symbol"), why = why,
-                                                                              p = fmtp(Some(deal.f("close_price")), &sp), pnl = money(deal.f("profit"), true)));
+        let why = match reason {
+            "manual" => tr!("закрыта"),
+            "sl" => tr!("сработал стоп-лосс"),
+            "tp" => tr!("сработал тейк-профит"),
+            _ => tr!("ПРИНУДИТЕЛЬНО закрыта (стоп-аут)"),
+        };
+        self.message(
+            if reason == "manual" { "deal" } else { reason },
+            &tr!(
+                "#{id} {sym}: {why} @ {p}, результат {pnl}",
+                id = id,
+                sym = deal.s("symbol"),
+                why = why,
+                p = fmtp(Some(deal.f("close_price")), &sp),
+                pnl = money(deal.f("profit"), true)
+            ),
+        );
         deal
     }
 
@@ -544,7 +624,10 @@ impl Broker {
             self.store.with(|s| arr_mut(mt(s), "orders").retain(|x| x.i("id") != oid));
             let margin = o.f("volume") * sp.f("contract") * px / sp.f("leverage");
             if self.snapshot(Some(quotes)).f("free_margin") < margin {
-                self.message("order", &tr!("#{id} {sym}: ордер сработал, но свободной маржи не хватило — ордер отменён", id = oid, sym = o.s("symbol")));
+                self.message(
+                    "order",
+                    &tr!("#{id} {sym}: ордер сработал, но свободной маржи не хватило — ордер отменён", id = oid, sym = o.s("symbol")),
+                );
                 continue;
             }
             self.open_position(&o.s("symbol"), &o.s("side"), o.f("volume"), px, pnum(o.get("sl")), pnum(o.get("tp")), Some(oid));
@@ -556,7 +639,8 @@ impl Broker {
         let level = acc.get("margin_level").and_then(|v| v.as_f64());
         match level {
             Some(l) if l < STOP_OUT => {
-                let worst = acc.arr("positions").into_iter().filter(|p| p.b("tradable")).min_by(|a, b| a.f("profit").partial_cmp(&b.f("profit")).unwrap());
+                let worst =
+                    acc.arr("positions").into_iter().filter(|p| p.b("tradable")).min_by(|a, b| a.f("profit").partial_cmp(&b.f("profit")).unwrap());
                 if let Some(w) = worst {
                     self.message("so", &tr!("Стоп-аут: уровень маржи {l}% ниже {so}%", l = round(l, 1), so = STOP_OUT as i64));
                     self.close_position(w.i("id"), w.f("price"), "so");
@@ -567,8 +651,14 @@ impl Broker {
             Some(l) if l < MARGIN_CALL => {
                 if !self.store.read(|s| s.pointer("/mt/margin_call").map(truthy).unwrap_or(false)) {
                     self.store.with(|s| mt(s)["margin_call"] = json!(true));
-                    self.message("margin", &tr!("Маржин-колл: уровень маржи {l}%. Пополните счёт или закройте позиции — при {so}% начнётся принудительное закрытие",
-                                                 l = round(l, 1), so = STOP_OUT as i64));
+                    self.message(
+                        "margin",
+                        &tr!(
+                            "Маржин-колл: уровень маржи {l}%. Пополните счёт или закройте позиции — при {so}% начнётся принудительное закрытие",
+                            l = round(l, 1),
+                            so = STOP_OUT as i64
+                        ),
+                    );
                 }
             }
             _ => {
@@ -600,7 +690,10 @@ fn valued(p: &Value, q: Option<&Value>) -> Value {
         Some(q) => {
             let price = if p.s("side") == "buy" { q.f("bid") } else { q.f("ask") };
             v["price"] = json!(price);
-            v["profit"] = fnum(round((if p.s("side") == "buy" { price - p.f("open_price") } else { p.f("open_price") - price }) * p.f("volume") * sp.f("contract"), 2));
+            v["profit"] = fnum(round(
+                (if p.s("side") == "buy" { price - p.f("open_price") } else { p.f("open_price") - price }) * p.f("volume") * sp.f("contract"),
+                2,
+            ));
             v["tradable"] = json!(q.b("tradable"));
         }
         None => {
@@ -665,12 +758,17 @@ mod tests {
     fn set(feed: &Feed, prices: &[(&str, f64, f64, bool)]) {
         let mut m = HashMap::new();
         for (s, bid, ask, open) in prices {
-            m.insert(s.to_string(), json!({ "bid": bid, "ask": ask, "last": (bid + ask) / 2.0, "tradable": open, "spread_real": true, "source": "test",
-                                            "note": if *open { Value::Null } else { json!("closed") } }));
+            m.insert(
+                s.to_string(),
+                json!({ "bid": bid, "ask": ask, "last": (bid + ask) / 2.0, "tradable": open, "spread_real": true, "source": "test",
+                                            "note": if *open { Value::Null } else { json!("closed") } }),
+            );
         }
         *feed.fake.lock().unwrap() = Some(m);
     }
-    fn p(v: Value) -> Value { v }
+    fn p(v: Value) -> Value {
+        v
+    }
 
     #[test]
     fn broker_end_to_end() {
@@ -794,7 +892,12 @@ mod tests {
 
         let h = b.history(&json!({}));
         let sm = &h["summary"];
-        assert!(sm.i("count") as usize == h.arr("deals").len() && sm.f("net") == round(sm.f("profit") + sm.f("loss"), 2) && sm.has("win_rate") && sm.has("avg_loss"));
+        assert!(
+            sm.i("count") as usize == h.arr("deals").len()
+                && sm.f("net") == round(sm.f("profit") + sm.f("loss"), 2)
+                && sm.has("win_rate")
+                && sm.has("avg_loss")
+        );
         assert!(b.history(&json!({"symbol":"BTCUSD"})).arr("deals").iter().all(|d| d.s("symbol") == "BTCUSD"));
         assert!(b.history(&json!({"side":"sell"})).arr("deals").iter().all(|d| d.s("side") == "sell"));
         let msgs = b.messages(false);

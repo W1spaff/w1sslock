@@ -28,29 +28,96 @@ pub struct Def {
 }
 
 pub const STRATEGIES: &[Def] = &[
-    Def { id: "news_trader", name: "Новостной трейдер (это приложение)", risk: "высокий", link: true, rebalance: false, weights: &[],
-          about: "Автоматические короткие сделки по проверенным новостям. Результат — виртуальный счёт автотрейдера с момента старта сравнения." },
-    Def { id: "sp500", name: "Индекс S&P 500", risk: "средний–высокий", link: false, rebalance: false, weights: &[("SPY", 1.0)],
-          about: "Купить и держать 500 крупнейших компаний США одним фондом. Почти без действий и с минимальными расходами." },
-    Def { id: "world_6040", name: "Классика 60/40 (акции мира и облигации)", risk: "средний", link: false, rebalance: true,
-          weights: &[("SPY", 0.40), ("EEM", 0.10), ("EWG", 0.05), ("EWJ", 0.05), ("IEF", 0.20), ("TLT", 0.20)],
-          about: "60% акций (США, развивающиеся рынки, Германия, Япония) и 40% облигаций США. Раз в месяц доли возвращаются к целевым." },
-    Def { id: "permanent", name: "Постоянный портфель (4 × 25%)", risk: "низкий–средний", link: false, rebalance: true,
-          weights: &[("SPY", 0.25), ("TLT", 0.25), ("GLD", 0.25), ("tbill_usd", 0.25)],
-          about: "Поровну акций, длинных облигаций, золота и кэша (казначейские векселя). Рассчитан на любую погоду на рынке." },
-    Def { id: "gold", name: "Золото", risk: "средний", link: false, rebalance: false, weights: &[("GLD", 1.0)],
-          about: "Фонд физического золота. Защита в кризис, но без процентного дохода." },
-    Def { id: "cash_eur", name: "Евро-кэш по ставке ЕЦБ (€STR)", risk: "очень низкий", link: false, rebalance: false, weights: &[("cash_eur", 1.0)],
-          about: "Как вклад или фонд денежного рынка в евро: доход по рыночной ставке, почти без колебаний." },
-    Def { id: "tbill_usd", name: "Казначейские векселя США", risk: "низкий + курс доллара", link: false, rebalance: false, weights: &[("tbill_usd", 1.0)],
-          about: "Краткосрочный долг США в долларах. Доход по ставке, но в евро результат зависит от курса доллара." },
-    Def { id: "ovdp_uah", name: "ОВДП в гривне", risk: "курс гривны", link: false, rebalance: false, weights: &[("ovdp_uah", 1.0)],
-          about: "Гособлигации Украины в гривне по доходности последнего размещения. Высокая ставка, но в евро её съедает падение гривны." },
-    Def { id: "ovdp_usd", name: "Валютные ОВДП (доллар)", risk: "низкий + курс доллара", link: false, rebalance: false, weights: &[("ovdp_usd", 1.0)],
-          about: "Гособлигации Украины в долларах по доходности последнего размещения." },
-    Def { id: "crypto", name: "Крипта 50/50 (Bitcoin и Ether)", risk: "очень высокий", link: false, rebalance: true,
-          weights: &[("BINANCE:BTCUSDT", 0.5), ("BINANCE:ETHUSDT", 0.5)],
-          about: "Половина в биткоине, половина в эфире. Возможны падения на 50–80%." },
+    Def {
+        id: "news_trader",
+        name: "Новостной трейдер (это приложение)",
+        risk: "высокий",
+        link: true,
+        rebalance: false,
+        weights: &[],
+        about: "Автоматические короткие сделки по проверенным новостям. Результат — виртуальный счёт автотрейдера с момента старта сравнения.",
+    },
+    Def {
+        id: "sp500",
+        name: "Индекс S&P 500",
+        risk: "средний–высокий",
+        link: false,
+        rebalance: false,
+        weights: &[("SPY", 1.0)],
+        about: "Купить и держать 500 крупнейших компаний США одним фондом. Почти без действий и с минимальными расходами.",
+    },
+    Def {
+        id: "world_6040",
+        name: "Классика 60/40 (акции мира и облигации)",
+        risk: "средний",
+        link: false,
+        rebalance: true,
+        weights: &[("SPY", 0.40), ("EEM", 0.10), ("EWG", 0.05), ("EWJ", 0.05), ("IEF", 0.20), ("TLT", 0.20)],
+        about: "60% акций (США, развивающиеся рынки, Германия, Япония) и 40% облигаций США. Раз в месяц доли возвращаются к целевым.",
+    },
+    Def {
+        id: "permanent",
+        name: "Постоянный портфель (4 × 25%)",
+        risk: "низкий–средний",
+        link: false,
+        rebalance: true,
+        weights: &[("SPY", 0.25), ("TLT", 0.25), ("GLD", 0.25), ("tbill_usd", 0.25)],
+        about: "Поровну акций, длинных облигаций, золота и кэша (казначейские векселя). Рассчитан на любую погоду на рынке.",
+    },
+    Def {
+        id: "gold",
+        name: "Золото",
+        risk: "средний",
+        link: false,
+        rebalance: false,
+        weights: &[("GLD", 1.0)],
+        about: "Фонд физического золота. Защита в кризис, но без процентного дохода.",
+    },
+    Def {
+        id: "cash_eur",
+        name: "Евро-кэш по ставке ЕЦБ (€STR)",
+        risk: "очень низкий",
+        link: false,
+        rebalance: false,
+        weights: &[("cash_eur", 1.0)],
+        about: "Как вклад или фонд денежного рынка в евро: доход по рыночной ставке, почти без колебаний.",
+    },
+    Def {
+        id: "tbill_usd",
+        name: "Казначейские векселя США",
+        risk: "низкий + курс доллара",
+        link: false,
+        rebalance: false,
+        weights: &[("tbill_usd", 1.0)],
+        about: "Краткосрочный долг США в долларах. Доход по ставке, но в евро результат зависит от курса доллара.",
+    },
+    Def {
+        id: "ovdp_uah",
+        name: "ОВДП в гривне",
+        risk: "курс гривны",
+        link: false,
+        rebalance: false,
+        weights: &[("ovdp_uah", 1.0)],
+        about: "Гособлигации Украины в гривне по доходности последнего размещения. Высокая ставка, но в евро её съедает падение гривны.",
+    },
+    Def {
+        id: "ovdp_usd",
+        name: "Валютные ОВДП (доллар)",
+        risk: "низкий + курс доллара",
+        link: false,
+        rebalance: false,
+        weights: &[("ovdp_usd", 1.0)],
+        about: "Гособлигации Украины в долларах по доходности последнего размещения.",
+    },
+    Def {
+        id: "crypto",
+        name: "Крипта 50/50 (Bitcoin и Ether)",
+        risk: "очень высокий",
+        link: false,
+        rebalance: true,
+        weights: &[("BINANCE:BTCUSDT", 0.5), ("BINANCE:ETHUSDT", 0.5)],
+        about: "Половина в биткоине, половина в эфире. Возможны падения на 50–80%.",
+    },
 ];
 
 pub fn rate_currency(asset: &str) -> Option<&'static str> {
@@ -69,7 +136,11 @@ pub fn fx_eur(r: &HashMap<String, f64>, cur: &str) -> Option<f64> {
     }
     let eur = r.get("EUR").copied().unwrap_or(0.0);
     let c = if cur == "UAH" { 1.0 } else { r.get(cur).copied().unwrap_or(0.0) };
-    if eur > 0.0 && c > 0.0 { Some(c / eur) } else { None }
+    if eur > 0.0 && c > 0.0 {
+        Some(c / eur)
+    } else {
+        None
+    }
 }
 
 pub struct Strategies {
@@ -135,7 +206,8 @@ impl Strategies {
             let ctx = Ctx { prices: &prices, fx: &fx, rates: &rates, cfg: &cfg };
             let items = obj_mut(lab, "items");
             for d in STRATEGIES {
-                let item = items.entry(d.id).or_insert_with(|| json!({ "units": {}, "balances": {}, "history": [], "fees_eur": 0.0, "income_eur": 0.0 }));
+                let item =
+                    items.entry(d.id).or_insert_with(|| json!({ "units": {}, "balances": {}, "history": [], "fees_eur": 0.0, "income_eur": 0.0 }));
                 if d.link {
                     if !item.has("base") {
                         item["base"] = json!(equity);
@@ -163,7 +235,8 @@ impl Strategies {
                 let it = lab.get("items").and_then(|i| i.get(d.id)).cloned().unwrap_or(json!({}));
                 let hist = it.arr("history");
                 let value = hist.last().and_then(|h| h.get(1)).and_then(|v| v.as_f64());
-                let weights: Value = if d.link { Value::Null } else { Value::Object(d.weights.iter().map(|(k, w)| (k.to_string(), json!(w))).collect()) };
+                let weights: Value =
+                    if d.link { Value::Null } else { Value::Object(d.weights.iter().map(|(k, w)| (k.to_string(), json!(w))).collect()) };
                 json!({ "id": d.id, "name": d.name, "risk": d.risk, "about": d.about, "weights": weights,
                         "started_at": it.get("started_at"), "waiting": it.get("waiting"), "value": opt_f(value),
                         "return_pct": opt_f(value.map(|v| round((v / START_CAPITAL - 1.0) * 100.0, 3))),
@@ -200,7 +273,10 @@ impl Strategies {
                     let idx = |k: &str| head.iter().position(|h| h == k);
                     let v: f64 = idx("OBS_VALUE").and_then(|i| row.get(i)).and_then(|x| x.parse().ok()).unwrap_or(0.0);
                     if v != 0.0 {
-                        found.insert("cash_eur".into(), json!({ "value": v, "date": idx("TIME_PERIOD").and_then(|i| row.get(i)), "source": "ECB €STR" }));
+                        found.insert(
+                            "cash_eur".into(),
+                            json!({ "value": v, "date": idx("TIME_PERIOD").and_then(|i| row.get(i)), "source": "ECB €STR" }),
+                        );
                     }
                 }
             }
@@ -208,14 +284,20 @@ impl Strategies {
         let (code, d) = get_json("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/avg_interest_rates?sort=-record_date&page%5Bsize%5D=1&filter=security_desc:eq:Treasury%20Bills", &[]);
         if code == 200 {
             if let Some(x) = d.arr("data").first() {
-                found.insert("tbill_usd".into(), json!({ "value": num(&x["avg_interest_rate_amt"]), "date": x["record_date"], "source": "U.S. Treasury (average T-bill rate)" }));
+                found.insert(
+                    "tbill_usd".into(),
+                    json!({ "value": num(&x["avg_interest_rate_amt"]), "date": x["record_date"], "source": "U.S. Treasury (average T-bill rate)" }),
+                );
             }
         }
         let (code, d) = get_json("https://bank.gov.ua/depo_securities?json", &[]);
         if let Some(arr) = d.as_array().filter(|_| code == 200) {
             let year_ago = (Local::now().date_naive() - chrono::Duration::days(365)).format("%Y-%m-%d").to_string();
             for (key, cur) in [("ovdp_uah", "UAH"), ("ovdp_usd", "USD")] {
-                let b = arr.iter().filter(|x| x.s("val_code") == cur && num(&x["auk_proc"]) > 0.0 && x.s("razm_date") >= year_ago).max_by_key(|x| x.s("razm_date"));
+                let b = arr
+                    .iter()
+                    .filter(|x| x.s("val_code") == cur && num(&x["auk_proc"]) > 0.0 && x.s("razm_date") >= year_ago)
+                    .max_by_key(|x| x.s("razm_date"));
                 if let Some(b) = b {
                     found.insert(key.into(), json!({ "value": num(&b["auk_proc"]), "date": b["razm_date"], "source": format!("NBU ({}, до {})", b.s("cpcode"), b.s("pgs_date")) }));
                 }
@@ -244,7 +326,12 @@ fn month_now() -> String {
 
 fn run(d: &Def, item: &mut Value, ctx: &Ctx) {
     if !item.has("started_at") {
-        let missing: Vec<&str> = d.weights.iter().map(|(a, _)| *a).filter(|a| if rate_currency(a).is_some() { ctx.rate_for(a).is_none() } else { ctx.price(a).is_none() }).collect();
+        let missing: Vec<&str> = d
+            .weights
+            .iter()
+            .map(|(a, _)| *a)
+            .filter(|a| if rate_currency(a).is_some() { ctx.rate_for(a).is_none() } else { ctx.price(a).is_none() })
+            .collect();
         if !missing.is_empty() || ctx.fx("USD").is_none() {
             let m = if missing.is_empty() { tr!("курс валют") } else { missing.join(", ") };
             item["waiting"] = json!(tr!("ждём данные: {a}", a = m));

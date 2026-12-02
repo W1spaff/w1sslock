@@ -21,7 +21,11 @@ struct Deal {
 }
 
 pub fn currency(account: &str) -> &'static str {
-    if account == "demo" { "USD" } else { "EUR" }
+    if account == "demo" {
+        "USD"
+    } else {
+        "EUR"
+    }
 }
 
 fn sum(it: impl Iterator<Item = f64>) -> f64 {
@@ -133,7 +137,10 @@ impl Ledger {
         let mut w = csv::Writer::from_writer(vec![]);
         let _ = w.write_record(["date", "type", "instrument", "description", &format!("amount_{cur}"), &format!("balance_{cur}"), "ref"]);
         for e in self.journal(account) {
-            let n = |k: &str| match e.get(k) { Some(Value::Number(x)) => x.to_string(), _ => e.s(k) };
+            let n = |k: &str| match e.get(k) {
+                Some(Value::Number(x)) => x.to_string(),
+                _ => e.s(k),
+            };
             let _ = w.write_record([e.s("at"), e.s("type"), e.s("instrument"), e.s("description"), n("amount"), n("balance"), e.s("ref")]);
         }
         format!("\u{feff}{}", String::from_utf8(w.into_inner().unwrap_or_default()).unwrap_or_default())
@@ -167,9 +174,19 @@ impl Ledger {
         for t in trades {
             let gross = round(t.f("size_eur") * t.f("gross_return_pct") / 100.0, 2);
             let fee = round(gross - t.f("pnl_eur"), 2);
-            let p = |k: &str| match t.get(k) { Some(Value::String(s)) => s.clone(), Some(Value::Null) | None => String::new(), Some(x) => x.to_string() };
-            let what = format!("{} {:.0} € · {} → {} · {}", if t.s("direction") == "long" { tr!("рост") } else { tr!("падение") }, t.f("size_eur"),
-                               p("entry_price"), p("exit_price"), crate::i18n::t0(&t.s("exit_reason")));
+            let p = |k: &str| match t.get(k) {
+                Some(Value::String(s)) => s.clone(),
+                Some(Value::Null) | None => String::new(),
+                Some(x) => x.to_string(),
+            };
+            let what = format!(
+                "{} {:.0} € · {} → {} · {}",
+                if t.s("direction") == "long" { tr!("рост") } else { tr!("падение") },
+                t.f("size_eur"),
+                p("entry_price"),
+                p("exit_price"),
+                crate::i18n::t0(&t.s("exit_reason"))
+            );
             let fee_pct = if t.has("fee_pct") { p("fee_pct") } else { cfg["fee_pct_per_side"].to_string() };
             list.push(json!({ "at": t.s("closed_at"), "type": "trade_result", "instrument": t.s("ticker"), "amount": gross,
                               "description": tr!("Результат сделки до комиссий: {w}", w = what), "ref": p("id"), "order": 1 }));
@@ -185,8 +202,18 @@ impl Ledger {
         let mut list = vec![json!({ "at": acc.s("created_at"), "type": "deposit", "instrument": "", "amount": acc.f("deposit"),
                                     "description": tr!("Демо-счёт открыт"), "ref": "", "order": 0 })];
         for d in mt.arr("deals") {
-            let why = match d.s("reason").as_str() { "manual" => "закрыта вручную".to_string(), "sl" => "стоп-лосс".into(), "tp" => "тейк-профит".into(), "so" => "стоп-аут".into(), r => r.to_string() };
-            let p = |k: &str| match d.get(k) { Some(Value::String(s)) => s.clone(), Some(Value::Null) | None => String::new(), Some(x) => x.to_string() };
+            let why = match d.s("reason").as_str() {
+                "manual" => "закрыта вручную".to_string(),
+                "sl" => "стоп-лосс".into(),
+                "tp" => "тейк-профит".into(),
+                "so" => "стоп-аут".into(),
+                r => r.to_string(),
+            };
+            let p = |k: &str| match d.get(k) {
+                Some(Value::String(s)) => s.clone(),
+                Some(Value::Null) | None => String::new(),
+                Some(x) => x.to_string(),
+            };
             list.push(json!({ "at": d.s("close_time"), "type": "trade_result", "instrument": d.s("symbol"), "amount": d.f("profit"),
                               "description": format!("{} {} · {} → {} · {}", d.s("side"), p("volume"), p("open_price"), p("close_price"), crate::i18n::t0(&why)),
                               "ref": format!("#{}", p("id")), "order": 1 }));

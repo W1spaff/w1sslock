@@ -14,20 +14,33 @@ use std::time::{Duration, Instant};
 
 pub static INSTRUMENTS: LazyLock<Vec<(&'static str, Value)>> = LazyLock::new(|| {
     let c = |id: &str, name: &str, digits: i64| json!({ "src": "binance", "id": id, "name": name, "class": "crypto", "contract": 1, "leverage": 2, "digits": digits });
-    let t = |id: &str, name: &str, class: &str, contract: i64, lev: i64, digits: i64, hs: f64| {
-        json!({ "src": "twelvedata", "id": id, "name": name, "class": class, "contract": contract, "leverage": lev, "digits": digits, "half_spread": hs })
-    };
+    let t = |id: &str, name: &str, class: &str, contract: i64, lev: i64, digits: i64, hs: f64| json!({ "src": "twelvedata", "id": id, "name": name, "class": class, "contract": contract, "leverage": lev, "digits": digits, "half_spread": hs });
     let s = |id: &str, name: &str| json!({ "src": "finnhub", "id": id, "name": name, "class": "stock", "contract": 100, "leverage": 5, "digits": 2 });
     vec![
-        ("BTCUSD", c("BTCUSDT", "Bitcoin", 2)), ("ETHUSD", c("ETHUSDT", "Ethereum", 2)), ("SOLUSD", c("SOLUSDT", "Solana", 2)),
-        ("BNBUSD", c("BNBUSDT", "BNB", 2)), ("XRPUSD", c("XRPUSDT", "XRP", 4)), ("ADAUSD", c("ADAUSDT", "Cardano", 4)),
-        ("DOGEUSD", c("DOGEUSDT", "Dogecoin", 5)), ("LTCUSD", c("LTCUSDT", "Litecoin", 2)), ("PAXGUSD", c("PAXGUSDT", "PAX Gold (токен золота)", 2)),
-        ("XAUUSD", t("XAU/USD", "Золото", "metal", 100, 20, 2, 0.15)), ("XAGUSD", t("XAG/USD", "Серебро", "metal", 5000, 10, 3, 0.015)),
-        ("EURUSD", t("EUR/USD", "Евро / доллар", "forex", 100_000, 30, 5, 0.00006)), ("GBPUSD", t("GBP/USD", "Фунт / доллар", "forex", 100_000, 30, 5, 0.00008)),
+        ("BTCUSD", c("BTCUSDT", "Bitcoin", 2)),
+        ("ETHUSD", c("ETHUSDT", "Ethereum", 2)),
+        ("SOLUSD", c("SOLUSDT", "Solana", 2)),
+        ("BNBUSD", c("BNBUSDT", "BNB", 2)),
+        ("XRPUSD", c("XRPUSDT", "XRP", 4)),
+        ("ADAUSD", c("ADAUSDT", "Cardano", 4)),
+        ("DOGEUSD", c("DOGEUSDT", "Dogecoin", 5)),
+        ("LTCUSD", c("LTCUSDT", "Litecoin", 2)),
+        ("PAXGUSD", c("PAXGUSDT", "PAX Gold (токен золота)", 2)),
+        ("XAUUSD", t("XAU/USD", "Золото", "metal", 100, 20, 2, 0.15)),
+        ("XAGUSD", t("XAG/USD", "Серебро", "metal", 5000, 10, 3, 0.015)),
+        ("EURUSD", t("EUR/USD", "Евро / доллар", "forex", 100_000, 30, 5, 0.00006)),
+        ("GBPUSD", t("GBP/USD", "Фунт / доллар", "forex", 100_000, 30, 5, 0.00008)),
         ("AUDUSD", t("AUD/USD", "Австралийский доллар / доллар", "forex", 100_000, 20, 5, 0.00008)),
-        ("AAPL", s("AAPL", "Apple")), ("MSFT", s("MSFT", "Microsoft")), ("NVDA", s("NVDA", "NVIDIA")), ("TSLA", s("TSLA", "Tesla")),
-        ("AMZN", s("AMZN", "Amazon")), ("GOOGL", s("GOOGL", "Alphabet")), ("META", s("META", "Meta")), ("SPY", s("SPY", "S&P 500 ETF")),
-        ("QQQ", s("QQQ", "Nasdaq 100 ETF")), ("GLD", s("GLD", "Gold ETF")),
+        ("AAPL", s("AAPL", "Apple")),
+        ("MSFT", s("MSFT", "Microsoft")),
+        ("NVDA", s("NVDA", "NVIDIA")),
+        ("TSLA", s("TSLA", "Tesla")),
+        ("AMZN", s("AMZN", "Amazon")),
+        ("GOOGL", s("GOOGL", "Alphabet")),
+        ("META", s("META", "Meta")),
+        ("SPY", s("SPY", "S&P 500 ETF")),
+        ("QQQ", s("QQQ", "Nasdaq 100 ETF")),
+        ("GLD", s("GLD", "Gold ETF")),
     ]
 });
 
@@ -36,15 +49,43 @@ pub fn spec(sym: &str) -> Option<Value> {
 }
 
 pub fn timeframe(tf: &str) -> Option<i64> {
-    Some(match tf { "M1" => 60, "M5" => 300, "M15" => 900, "M30" => 1800, "H1" => 3600, "H4" => 14_400, "D1" => 86_400, "W1" => 604_800, _ => return None })
+    Some(match tf {
+        "M1" => 60,
+        "M5" => 300,
+        "M15" => 900,
+        "M30" => 1800,
+        "H1" => 3600,
+        "H4" => 14_400,
+        "D1" => 86_400,
+        "W1" => 604_800,
+        _ => return None,
+    })
 }
 
 fn binance_tf(tf: &str) -> &'static str {
-    match tf { "M1" => "1m", "M5" => "5m", "M15" => "15m", "M30" => "30m", "H1" => "1h", "H4" => "4h", "D1" => "1d", _ => "1w" }
+    match tf {
+        "M1" => "1m",
+        "M5" => "5m",
+        "M15" => "15m",
+        "M30" => "30m",
+        "H1" => "1h",
+        "H4" => "4h",
+        "D1" => "1d",
+        _ => "1w",
+    }
 }
 
 fn twelve_tf(tf: &str) -> &'static str {
-    match tf { "M1" => "1min", "M5" => "5min", "M15" => "15min", "M30" => "30min", "H1" => "1h", "H4" => "4h", "D1" => "1day", _ => "1week" }
+    match tf {
+        "M1" => "1min",
+        "M5" => "5min",
+        "M15" => "15min",
+        "M30" => "30min",
+        "H1" => "1h",
+        "H4" => "4h",
+        "D1" => "1day",
+        _ => "1week",
+    }
 }
 
 pub const TWELVE_DAILY_BUDGET: i64 = 760;
@@ -74,7 +115,16 @@ impl Feed {
             .and_then(|s| serde_json::from_str::<HashMap<String, Vec<(f64, f64)>>>(&s).ok())
             .map(|m| m.into_iter().map(|(k, v)| (k, v.into_iter().map(|(a, b)| (a as i64, b)).collect())).collect())
             .unwrap_or_default();
-        Feed { store, market, cache: Mutex::new(HashMap::new()), errors: Mutex::new(Map::new()), ticks_path, ticks: Mutex::new(ticks), ticks_saved: Mutex::new(Instant::now()), fake: Mutex::new(None) }
+        Feed {
+            store,
+            market,
+            cache: Mutex::new(HashMap::new()),
+            errors: Mutex::new(Map::new()),
+            ticks_path,
+            ticks: Mutex::new(ticks),
+            ticks_saved: Mutex::new(Instant::now()),
+            fake: Mutex::new(None),
+        }
     }
 
     fn twelve_key(&self) -> String {
@@ -133,7 +183,9 @@ impl Feed {
                     let url = format!("https://api.binance.com/api/v3/klines?symbol={}&interval={}&limit={limit}", sp.s("id"), binance_tf(tf));
                     let (code, d) = get_json(&url, &[]);
                     let arr = d.as_array().filter(|_| code == 200).ok_or(format!("Binance HTTP {code}"))?;
-                    Ok(Value::Array(arr.iter().map(|k| json!([k[0].as_i64().unwrap_or(0) / 1000, num(&k[1]), num(&k[2]), num(&k[3]), num(&k[4])])).collect()))
+                    Ok(Value::Array(
+                        arr.iter().map(|k| json!([k[0].as_i64().unwrap_or(0) / 1000, num(&k[1]), num(&k[2]), num(&k[3]), num(&k[4])])).collect(),
+                    ))
                 })?;
                 Ok(json!({ "bars": bars, "source": "Binance", "note": null }))
             }
@@ -141,21 +193,43 @@ impl Feed {
                 if self.twelve_key().is_empty() {
                     return Ok(json!({ "bars": [], "source": "Twelve Data", "note": tr!("Нужен бесплатный ключ Twelve Data (Настройки)") }));
                 }
-                let ttl = match tf { "M1" => 60, "M5" => 120, "M15" => 300, _ => 600 };
+                let ttl = match tf {
+                    "M1" => 60,
+                    "M5" => 120,
+                    "M15" => 300,
+                    _ => 600,
+                };
                 let key = self.twelve_key();
                 let bars = self.cached(&format!("td:{sym}:{tf}"), ttl, || {
                     if !self.twelve_spend(1) {
                         return Err(tr!("Дневной лимит Twelve Data исчерпан — данные обновятся завтра"));
                     }
-                    let url = format!("https://api.twelvedata.com/time_series?symbol={}&interval={}&outputsize={limit}&timezone=UTC&apikey={}", enc(&sp.s("id")), twelve_tf(tf), enc(&key));
+                    let url = format!(
+                        "https://api.twelvedata.com/time_series?symbol={}&interval={}&outputsize={limit}&timezone=UTC&apikey={}",
+                        enc(&sp.s("id")),
+                        twelve_tf(tf),
+                        enc(&key)
+                    );
                     let (code, d) = get_json(&url, &[]);
                     if code != 200 || !d.has("values") {
-                        return Err(if d.has("message") { format!("Twelve Data: {}", d.s("message").chars().take(120).collect::<String>()) } else { format!("Twelve Data HTTP {code}") });
+                        return Err(if d.has("message") {
+                            format!("Twelve Data: {}", d.s("message").chars().take(120).collect::<String>())
+                        } else {
+                            format!("Twelve Data HTTP {code}")
+                        });
                     }
                     let mut v: Vec<Value> = d
                         .arr("values")
                         .iter()
-                        .map(|x| json!([parse_time(&format!("{} UTC", x.s("datetime"))).map(|t| t.timestamp()).unwrap_or(0), x.f("open"), x.f("high"), x.f("low"), x.f("close")]))
+                        .map(|x| {
+                            json!([
+                                parse_time(&format!("{} UTC", x.s("datetime"))).map(|t| t.timestamp()).unwrap_or(0),
+                                x.f("open"),
+                                x.f("high"),
+                                x.f("low"),
+                                x.f("close")
+                            ])
+                        })
                         .collect();
                     v.reverse();
                     Ok(Value::Array(v))
@@ -270,7 +344,8 @@ impl Feed {
 
     fn finnhub_quote(&self, sym: &str) -> Value {
         if self.market.demo() {
-            return no_data(tr!("Включены демо-цены — выключите их в Настройках")); // random demo prices are never shown as market prices
+            return no_data(tr!("Включены демо-цены — выключите их в Настройках"));
+            // random demo prices are never shown as market prices
         }
         if !self.market.available() {
             return no_data(tr!("Нужен ключ Finnhub (Настройки)"));
@@ -305,7 +380,11 @@ impl Feed {
                 None => true,
                 Some((at, v)) => {
                     let age = at.elapsed().as_secs();
-                    if !v.b("tradable") { age > 1800 } else { age > if focus.contains(s) { 120 } else { 900 } }
+                    if !v.b("tradable") {
+                        age > 1800
+                    } else {
+                        age > if focus.contains(s) { 120 } else { 900 }
+                    }
                 }
             })
             .cloned()
@@ -318,7 +397,8 @@ impl Feed {
             .map(|s| match self.cache.lock().unwrap().get(&format!("tq:{s}")) {
                 Some((_, v)) => (s.clone(), v.clone()),
                 None => {
-                    let e = self.errors.lock().unwrap().get("twelvedata").and_then(|v| v.as_str()).map(String::from).unwrap_or_else(|| tr!("нет данных"));
+                    let e =
+                        self.errors.lock().unwrap().get("twelvedata").and_then(|v| v.as_str()).map(String::from).unwrap_or_else(|| tr!("нет данных"));
                     (s.clone(), no_data(e))
                 }
             })
@@ -337,7 +417,10 @@ impl Feed {
             return;
         }
         if d.s("status") == "error" {
-            self.errors.lock().unwrap().insert("twelvedata".into(), json!(format!("Twelve Data: {}", d.s("message").chars().take(120).collect::<String>())));
+            self.errors
+                .lock()
+                .unwrap()
+                .insert("twelvedata".into(), json!(format!("Twelve Data: {}", d.s("message").chars().take(120).collect::<String>())));
             return;
         }
         for s in symbols {

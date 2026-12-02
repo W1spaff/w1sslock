@@ -33,7 +33,12 @@ pub struct Resp {
 
 impl Resp {
     fn json(status: u16, v: &Value) -> Resp {
-        Resp { status, content_type: "application/json; charset=utf-8".into(), body: v.to_string().into_bytes(), headers: vec![("Cache-Control".into(), "no-store".into())] }
+        Resp {
+            status,
+            content_type: "application/json; charset=utf-8".into(),
+            body: v.to_string().into_bytes(),
+            headers: vec![("Cache-Control".into(), "no-store".into())],
+        }
     }
     fn ok() -> Resp {
         Resp::json(200, &json!({ "ok": true }))
@@ -161,7 +166,16 @@ impl Api {
             return;
         }
         let _ = std::io::Read::read_to_end(rq.as_reader(), &mut body);
-        let req = Req { method: rq.method().as_str().to_uppercase(), path, query: parse_query(&query), body, local: auth::is_local(&ip), ip, agent, cookie };
+        let req = Req {
+            method: rq.method().as_str().to_uppercase(),
+            path,
+            query: parse_query(&query),
+            body,
+            local: auth::is_local(&ip),
+            ip,
+            agent,
+            cookie,
+        };
         let r = self.handle(&req);
         let mut resp = tiny_http::Response::from_data(r.body).with_status_code(r.status);
         let mut hs = r.headers;
@@ -184,7 +198,8 @@ impl Api {
     }
 
     fn guarded(self: &Arc<Self>, req: &Req) -> Resp {
-        let allowed = req.local || PUBLIC_PATHS.contains(&req.path.as_str()) || req.cookie.as_deref().map(|t| self.app.auth.valid(t)).unwrap_or(false);
+        let allowed =
+            req.local || PUBLIC_PATHS.contains(&req.path.as_str()) || req.cookie.as_deref().map(|t| self.app.auth.valid(t)).unwrap_or(false);
         if !allowed {
             if req.path.starts_with("/api") {
                 return Resp::json(401, &json!({ "error": tr!("Нужно войти"), "login": true }));
@@ -197,7 +212,13 @@ impl Api {
             return match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.api(req))) {
                 Ok(Ok(r)) => r,
                 Ok(Err(e)) => Resp::err(400, &e),
-                Err(p) => Resp::err(500, &p.downcast_ref::<String>().cloned().or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_else(|| "internal error".into())),
+                Err(p) => Resp::err(
+                    500,
+                    &p.downcast_ref::<String>()
+                        .cloned()
+                        .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string()))
+                        .unwrap_or_else(|| "internal error".into()),
+                ),
             };
         }
         if req.path == "/w1sslock-ca.crt" {
@@ -211,13 +232,22 @@ impl Api {
             };
         }
         match static_file(&req.path) {
-            Some((bytes, t)) => Resp { status: 200, content_type: format!("{t}; charset=utf-8"), body: bytes.to_vec(), headers: vec![("Cache-Control".into(), "no-cache".into())] },
+            Some((bytes, t)) => Resp {
+                status: 200,
+                content_type: format!("{t}; charset=utf-8"),
+                body: bytes.to_vec(),
+                headers: vec![("Cache-Control".into(), "no-cache".into())],
+            },
             None => Resp { status: 404, content_type: "text/plain".into(), body: b"Not found".to_vec(), headers: vec![] },
         }
     }
 
     fn mac_only(&self, req: &Req) -> Result<(), String> {
-        if req.local { Ok(()) } else { Err(tr!("Это можно сделать только на самом Mac")) }
+        if req.local {
+            Ok(())
+        } else {
+            Err(tr!("Это можно сделать только на самом Mac"))
+        }
     }
 
     fn api(self: &Arc<Self>, req: &Req) -> Result<Resp, String> {
@@ -226,8 +256,12 @@ impl Api {
         let q = &req.query;
         let j = |v: Value| Ok(Resp::json(200, &v));
         let csv = |name: String, text: String| {
-            Ok(Resp { status: 200, content_type: "text/csv; charset=utf-8".into(), body: text.into_bytes(),
-                      headers: vec![("Content-Disposition".into(), format!("attachment; filename=\"{name}\""))] })
+            Ok(Resp {
+                status: 200,
+                content_type: "text/csv; charset=utf-8".into(),
+                body: text.into_bytes(),
+                headers: vec![("Content-Disposition".into(), format!("attachment; filename=\"{name}\""))],
+            })
         };
         let today = Local::now().format("%Y-%m-%d").to_string();
         match (req.method.as_str(), req.path.as_str()) {
@@ -299,7 +333,8 @@ impl Api {
             ("POST", "/api/login") => {
                 let token = app.auth.login(&body.s("password"), &req.ip, &req.agent)?;
                 let mut r = Resp::ok();
-                r.headers.push(("Set-Cookie".into(), format!("{COOKIE}={token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age={}", 30 * 86_400)));
+                r.headers
+                    .push(("Set-Cookie".into(), format!("{COOKIE}={token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age={}", 30 * 86_400)));
                 Ok(r)
             }
             ("POST", "/api/logout") => {
@@ -396,12 +431,26 @@ impl Api {
                 if !path.starts_with("/api/export/") {
                     return Err("bad path".into());
                 }
-                let inner = Req { method: "GET".into(), path: path.clone(), query: json!({}), body: vec![], local: true, ip: req.ip.clone(), agent: String::new(), cookie: None };
+                let inner = Req {
+                    method: "GET".into(),
+                    path: path.clone(),
+                    query: json!({}),
+                    body: vec![],
+                    local: true,
+                    ip: req.ip.clone(),
+                    agent: String::new(),
+                    cookie: None,
+                };
                 let r = self.api(&inner)?;
                 if r.status != 200 {
                     return Err(String::from_utf8_lossy(&r.body).to_string());
                 }
-                let name = r.headers.iter().find(|(k, _)| k == "Content-Disposition").and_then(|(_, v)| v.split("filename=\"").nth(1)).map(|n| n.trim_end_matches('"').to_string())
+                let name = r
+                    .headers
+                    .iter()
+                    .find(|(k, _)| k == "Content-Disposition")
+                    .and_then(|(_, v)| v.split("filename=\"").nth(1))
+                    .map(|n| n.trim_end_matches('"').to_string())
                     .unwrap_or_else(|| "w1sslock.csv".into());
                 let dir = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default()).join("Downloads");
                 let mut file = dir.join(&name);

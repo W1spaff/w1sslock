@@ -11,32 +11,61 @@ use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, LazyLock};
 
-pub static UNIVERSE: LazyLock<Map<String, Value>> =
-    LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../assets/universe.json")).ok().and_then(|v| v.as_object().cloned()).unwrap_or_default());
+pub static UNIVERSE: LazyLock<Map<String, Value>> = LazyLock::new(|| {
+    serde_json::from_str::<Value>(include_str!("../assets/universe.json")).ok().and_then(|v| v.as_object().cloned()).unwrap_or_default()
+});
 
 pub const EVENT_TYPES: &[&str] = &[
-    "armed_conflict", "peace_ceasefire", "natural_disaster", "energy_supply", "central_bank", "inflation_jobs_data", "trade_tariffs",
-    "sanctions", "health_outbreak", "company_earnings", "company_news", "regulation_legal", "technology_ai", "crypto", "politics_elections", "other",
+    "armed_conflict",
+    "peace_ceasefire",
+    "natural_disaster",
+    "energy_supply",
+    "central_bank",
+    "inflation_jobs_data",
+    "trade_tariffs",
+    "sanctions",
+    "health_outbreak",
+    "company_earnings",
+    "company_news",
+    "regulation_legal",
+    "technology_ai",
+    "crypto",
+    "politics_elections",
+    "other",
 ];
 pub const CONTENT_TYPES: &[&str] = &[
-    "official_statement", "confirmed_fact", "developing_report", "opinion", "analysis", "rumor_unconfirmed", "speculation", "old_news", "not_market_related",
+    "official_statement",
+    "confirmed_fact",
+    "developing_report",
+    "opinion",
+    "analysis",
+    "rumor_unconfirmed",
+    "speculation",
+    "old_news",
+    "not_market_related",
 ];
-pub const TOPICS: &[&str] = &["world", "politics", "ukraine", "economy", "markets", "business", "technology", "energy", "crypto", "science_health", "other"];
+pub const TOPICS: &[&str] =
+    &["world", "politics", "ukraine", "economy", "markets", "business", "technology", "energy", "crypto", "science_health", "other"];
 const BATCH: usize = 15;
 
 fn re(s: &str) -> Regex {
     Regex::new(&format!("(?i){s}")).unwrap()
 }
 
-static SPECULATIVE: LazyLock<Regex> =
-    LazyLock::new(|| re(r"\b(could|may|might|reportedly|rumou?r|sources say|people familiar|considering|weighs|eyes|expected to|plans? to|set to)\b"));
+static SPECULATIVE: LazyLock<Regex> = LazyLock::new(|| {
+    re(r"\b(could|may|might|reportedly|rumou?r|sources say|people familiar|considering|weighs|eyes|expected to|plans? to|set to)\b")
+});
 static OPINION: LazyLock<Regex> = LazyLock::new(|| re(r"\b(opinion|column|analysis|explainer|why |how |what .* means|lessons|the case for|review:)"));
 static EXPLAINER: LazyLock<Regex> = LazyLock::new(|| re(r"\A\W*(how|why|what|when|where|who|is|are|can|could|should|will|would|does|do)\b"));
 static POSITIVE: LazyLock<Regex> = LazyLock::new(|| {
-    re(r"\b(beats|tops (estimates|expectations|forecasts)|record (profit|revenue|sales|quarter)|soars|surges|jumps|raises (guidance|forecast|outlook)|upgraded?|wins (contract|order|approval)|fda approv\w*|buyback)\b")
+    re(
+        r"\b(beats|tops (estimates|expectations|forecasts)|record (profit|revenue|sales|quarter)|soars|surges|jumps|raises (guidance|forecast|outlook)|upgraded?|wins (contract|order|approval)|fda approv\w*|buyback)\b",
+    )
 });
 static NEGATIVE: LazyLock<Regex> = LazyLock::new(|| {
-    re(r"\b(misses|plunges|tumbles|slumps|sinks|warns (of )?(lower|weak|slow)\w*|profit warning|cuts (guidance|forecast|outlook)|downgraded?|recalls?|probe|investigation|lawsuit|sued|fined|grounded|halts production|delays)\b")
+    re(
+        r"\b(misses|plunges|tumbles|slumps|sinks|warns (of )?(lower|weak|slow)\w*|profit warning|cuts (guidance|forecast|outlook)|downgraded?|recalls?|probe|investigation|lawsuit|sued|fined|grounded|halts production|delays)\b",
+    )
 });
 static CJK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]").unwrap());
 static CYR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\p{Cyrillic}").unwrap());
@@ -46,45 +75,106 @@ type Rule = (Regex, &'static str, Vec<(&'static str, &'static str)>);
 static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
     let r = |p: &str, ev: &'static str, s: &[(&'static str, &'static str)]| (re(p), ev, s.to_vec());
     vec![
-        r(r"\b(invasion|invades|missile strike|airstrikes?|declares war|military offensive|troops (enter|cross)|attack on)\b", "armed_conflict",
-          &[("ITA", "long"), ("LMT", "long"), ("GLD", "long"), ("XLE", "long"), ("JETS", "short")]),
+        r(
+            r"\b(invasion|invades|missile strike|airstrikes?|declares war|military offensive|troops (enter|cross)|attack on)\b",
+            "armed_conflict",
+            &[("ITA", "long"), ("LMT", "long"), ("GLD", "long"), ("XLE", "long"), ("JETS", "short")],
+        ),
         r(r"\b(ceasefire|peace (deal|agreement|talks succeed)|truce)\b", "peace_ceasefire", &[("JETS", "long"), ("ITA", "short"), ("GLD", "short")]),
-        r(r"\b(earthquake|hurricane|typhoon|flooding|wildfires?|tsunami)\b", "natural_disaster", &[("VMC", "long"), ("MLM", "long"), ("CAT", "long")]),
-        r(r"\b(opec\+?|oil output|crude)\b.*\b(cuts?|curbs?|slashes|disruption|halts?)\b", "energy_supply", &[("USO", "long"), ("XLE", "long"), ("JETS", "short")]),
+        r(
+            r"\b(earthquake|hurricane|typhoon|flooding|wildfires?|tsunami)\b",
+            "natural_disaster",
+            &[("VMC", "long"), ("MLM", "long"), ("CAT", "long")],
+        ),
+        r(
+            r"\b(opec\+?|oil output|crude)\b.*\b(cuts?|curbs?|slashes|disruption|halts?)\b",
+            "energy_supply",
+            &[("USO", "long"), ("XLE", "long"), ("JETS", "short")],
+        ),
         r(r"\b(opec\+?|oil output|crude)\b.*\b(raises?|boosts?|increases?|ramps up)\b", "energy_supply", &[("USO", "short"), ("XLE", "short")]),
         r(r"\b(cuts? (interest )?rates?|rate cut)\b", "central_bank", &[("QQQ", "long"), ("TLT", "long"), ("IWM", "long")]),
         r(r"\b(raises? (interest )?rates?|rate hike|hikes rates)\b", "central_bank", &[("QQQ", "short"), ("TLT", "short")]),
-        r(r"\b(inflation|cpi)\b.*\b(hotter|jumps|accelerates|surges|higher than expected)\b", "inflation_jobs_data", &[("TLT", "short"), ("QQQ", "short")]),
+        r(
+            r"\b(inflation|cpi)\b.*\b(hotter|jumps|accelerates|surges|higher than expected)\b",
+            "inflation_jobs_data",
+            &[("TLT", "short"), ("QQQ", "short")],
+        ),
         r(r"\b(inflation|cpi)\b.*\b(cools|eases|slows|lower than expected)\b", "inflation_jobs_data", &[("TLT", "long"), ("QQQ", "long")]),
         r(r"\b(tariffs?)\b.*\b(china|chinese)\b|\b(china|chinese)\b.*\btariffs?\b", "trade_tariffs", &[("FXI", "short")]),
         r(r"\b(outbreak|pandemic|new variant)\b", "health_outbreak", &[("MRNA", "long"), ("CCL", "short"), ("JETS", "short")]),
         r(r"\bsanctions?\b.*\b(oil|crude|energy|gas)\b|\b(oil|crude|energy)\b.*\bsanctions?\b", "sanctions", &[("USO", "long"), ("XLE", "long")]),
-        r(r"\b(payrolls?|jobs report|nonfarm|unemployment rate)\b.*\b(beats?|tops|surges?|stronger|jumps?|falls to|drops to)\b", "inflation_jobs_data",
-          &[("TLT", "short"), ("XLF", "long")]),
-        r(r"\b(payrolls?|jobs report|nonfarm|unemployment rate)\b.*\b(miss(es)?|weaker|slows|rises to|jumps to|disappoint)", "inflation_jobs_data",
-          &[("TLT", "long"), ("IWM", "short")]),
-        r(r"\b(china|beijing|pboc)\b.*\b(stimulus|cuts? rates?|rate cut|easing|support package)\b", "central_bank", &[("FXI", "long"), ("EEM", "long")]),
+        r(
+            r"\b(payrolls?|jobs report|nonfarm|unemployment rate)\b.*\b(beats?|tops|surges?|stronger|jumps?|falls to|drops to)\b",
+            "inflation_jobs_data",
+            &[("TLT", "short"), ("XLF", "long")],
+        ),
+        r(
+            r"\b(payrolls?|jobs report|nonfarm|unemployment rate)\b.*\b(miss(es)?|weaker|slows|rises to|jumps to|disappoint)",
+            "inflation_jobs_data",
+            &[("TLT", "long"), ("IWM", "short")],
+        ),
+        r(
+            r"\b(china|beijing|pboc)\b.*\b(stimulus|cuts? rates?|rate cut|easing|support package)\b",
+            "central_bank",
+            &[("FXI", "long"), ("EEM", "long")],
+        ),
         r(r"\bbanks?\b.*\b(collapse|run on|failure|fails|insolvent|bailout)\b", "other", &[("XLF", "short"), ("GLD", "long")]),
-        r(r"\b(export (controls?|curbs?|ban|restrictions?))\b.*\b(chips?|semiconductors?|nvidia|ai)\b|\b(chips?|semiconductors?)\b.*\bexport (controls?|curbs?|ban)", "trade_tariffs",
-          &[("NVDA", "short"), ("AMD", "short")]),
+        r(
+            r"\b(export (controls?|curbs?|ban|restrictions?))\b.*\b(chips?|semiconductors?|nvidia|ai)\b|\b(chips?|semiconductors?)\b.*\bexport (controls?|curbs?|ban)",
+            "trade_tariffs",
+            &[("NVDA", "short"), ("AMD", "short")],
+        ),
         r(r"\b(wheat|grain|corn)\b.*\b(export ban|blockade|drought|crop failure)\b", "energy_supply", &[("WEAT", "long"), ("DBA", "long")]),
         r(r"\b(gas pipeline|lng|natural gas)\b.*\b(explosion|halt(ed|s)?|outage|shut(s| down)?|attack)\b", "energy_supply", &[("UNG", "long")]),
-        r(r"\b(bitcoin|crypto|ether(eum)?)\b.*\b(etf (approval|approved|inflows)|record high|all-time high|legal tender|strategic reserve)\b", "crypto",
-          &[("BINANCE:BTCUSDT", "long"), ("COIN", "long")]),
-        r(r"\b(bitcoin|crypto|exchange|ether(eum)?|defi)\b.*\b(hack(ed)?|exploit(ed)?|ban(s|ned)?|crackdown|collapse|insolven\w*)\b", "crypto",
-          &[("BINANCE:BTCUSDT", "short"), ("BINANCE:ETHUSDT", "short")]),
-        r(r"\b(sec|regulators?)\b.*\b(sues|charges|lawsuit)\b.*\b(crypto|exchange|coinbase|binance)\b", "regulation_legal", &[("COIN", "short"), ("BINANCE:BTCUSDT", "short")]),
+        r(
+            r"\b(bitcoin|crypto|ether(eum)?)\b.*\b(etf (approval|approved|inflows)|record high|all-time high|legal tender|strategic reserve)\b",
+            "crypto",
+            &[("BINANCE:BTCUSDT", "long"), ("COIN", "long")],
+        ),
+        r(
+            r"\b(bitcoin|crypto|exchange|ether(eum)?|defi)\b.*\b(hack(ed)?|exploit(ed)?|ban(s|ned)?|crackdown|collapse|insolven\w*)\b",
+            "crypto",
+            &[("BINANCE:BTCUSDT", "short"), ("BINANCE:ETHUSDT", "short")],
+        ),
+        r(
+            r"\b(sec|regulators?)\b.*\b(sues|charges|lawsuit)\b.*\b(crypto|exchange|coinbase|binance)\b",
+            "regulation_legal",
+            &[("COIN", "short"), ("BINANCE:BTCUSDT", "short")],
+        ),
     ]
 });
 
 static COMPANIES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
     [
-        (r"\bnvidia\b", "NVDA"), (r"\bapple\b", "AAPL"), (r"\bmicrosoft\b", "MSFT"), (r"\bamazon\b", "AMZN"), (r"\b(alphabet|google)\b", "GOOGL"),
-        (r"\bmeta\b", "META"), (r"\btesla\b", "TSLA"), (r"\bboeing\b", "BA"), (r"\bintel\b", "INTC"), (r"\bamd\b", "AMD"), (r"\bexxon\b", "XOM"),
-        (r"\bchevron\b", "CVX"), (r"\bjpmorgan\b", "JPM"), (r"\bgoldman\b", "GS"), (r"\bpfizer\b", "PFE"), (r"\bmoderna\b", "MRNA"),
-        (r"\b(eli )?lilly\b", "LLY"), (r"\bwalmart\b", "WMT"), (r"\bcoinbase\b", "COIN"), (r"\bdelta air\b", "DAL"), (r"\blockheed\b", "LMT"),
-        (r"\b(raytheon|rtx)\b", "RTX"), (r"\bnorthrop\b", "NOC"), (r"\bgeneral dynamics\b", "GD"), (r"\bcaterpillar\b", "CAT"),
-        (r"\b(tsmc|taiwan semiconductor)\b", "TSM"), (r"\bcarnival\b", "CCL"), (r"\bvulcan materials\b", "VMC"), (r"\bmartin marietta\b", "MLM"),
+        (r"\bnvidia\b", "NVDA"),
+        (r"\bapple\b", "AAPL"),
+        (r"\bmicrosoft\b", "MSFT"),
+        (r"\bamazon\b", "AMZN"),
+        (r"\b(alphabet|google)\b", "GOOGL"),
+        (r"\bmeta\b", "META"),
+        (r"\btesla\b", "TSLA"),
+        (r"\bboeing\b", "BA"),
+        (r"\bintel\b", "INTC"),
+        (r"\bamd\b", "AMD"),
+        (r"\bexxon\b", "XOM"),
+        (r"\bchevron\b", "CVX"),
+        (r"\bjpmorgan\b", "JPM"),
+        (r"\bgoldman\b", "GS"),
+        (r"\bpfizer\b", "PFE"),
+        (r"\bmoderna\b", "MRNA"),
+        (r"\b(eli )?lilly\b", "LLY"),
+        (r"\bwalmart\b", "WMT"),
+        (r"\bcoinbase\b", "COIN"),
+        (r"\bdelta air\b", "DAL"),
+        (r"\blockheed\b", "LMT"),
+        (r"\b(raytheon|rtx)\b", "RTX"),
+        (r"\bnorthrop\b", "NOC"),
+        (r"\bgeneral dynamics\b", "GD"),
+        (r"\bcaterpillar\b", "CAT"),
+        (r"\b(tsmc|taiwan semiconductor)\b", "TSM"),
+        (r"\bcarnival\b", "CCL"),
+        (r"\bvulcan materials\b", "VMC"),
+        (r"\bmartin marietta\b", "MLM"),
     ]
     .iter()
     .map(|(p, t)| (re(p), *t))
@@ -138,7 +228,10 @@ pub fn rule_analysis(n: &Value) -> Value {
         for (r, ev, sigs) in RULES.iter() {
             if r.is_match(&text) {
                 event = ev;
-                signals = sigs.iter().map(|(t, d)| json!({ "ticker": t, "direction": d, "confidence": 0.6, "reason_ru": tr!("Правило: {ev}", ev = ev) })).collect();
+                signals = sigs
+                    .iter()
+                    .map(|(t, d)| json!({ "ticker": t, "direction": d, "confidence": 0.6, "reason_ru": tr!("Правило: {ev}", ev = ev) }))
+                    .collect();
                 break;
             }
         }
@@ -149,10 +242,14 @@ pub fn rule_analysis(n: &Value) -> Value {
                 }
                 if POSITIVE.is_match(&title) {
                     event = "company_earnings";
-                    signals = vec![json!({ "ticker": t, "direction": "long", "confidence": 0.6, "reason_ru": tr!("Правило: сильные результаты компании") })];
+                    signals = vec![
+                        json!({ "ticker": t, "direction": "long", "confidence": 0.6, "reason_ru": tr!("Правило: сильные результаты компании") }),
+                    ];
                 } else if NEGATIVE.is_match(&title) {
                     event = "company_news";
-                    signals = vec![json!({ "ticker": t, "direction": "short", "confidence": 0.6, "reason_ru": tr!("Правило: негативная новость компании") })];
+                    signals = vec![
+                        json!({ "ticker": t, "direction": "short", "confidence": 0.6, "reason_ru": tr!("Правило: негативная новость компании") }),
+                    ];
                 }
                 if !signals.is_empty() {
                     break;
@@ -160,8 +257,19 @@ pub fn rule_analysis(n: &Value) -> Value {
             }
         }
     }
-    let cred = match content_type { "official_statement" => 0.9, "developing_report" => 0.65, "analysis" => 0.5, _ => 0.35 };
-    let importance = if signals.is_empty() { 2 } else if ["armed_conflict", "central_bank", "energy_supply"].contains(&event) { 4 } else { 3 };
+    let cred = match content_type {
+        "official_statement" => 0.9,
+        "developing_report" => 0.65,
+        "analysis" => 0.5,
+        _ => 0.35,
+    };
+    let importance = if signals.is_empty() {
+        2
+    } else if ["armed_conflict", "central_bank", "energy_supply"].contains(&event) {
+        4
+    } else {
+        3
+    };
     json!({
         "summary_ru": null, "summary_en": null, "summary_orig": short_summary(n),
         "topic": if n.s("topic").is_empty() { "other".to_string() } else { n.s("topic") },
@@ -293,11 +401,8 @@ impl Analyzer {
         let size = if llm::is_local(&self.store) { 8 } else { BATCH };
         let batch: Vec<Value> = self.store.with(|s| {
             let news = arr_mut(s, "news");
-            let with_ai: HashSet<String> = news
-                .iter()
-                .filter(|n| n.has("story") && n.has("analysis") && n["analysis"].s("engine") != "rules")
-                .map(|n| n.s("story"))
-                .collect();
+            let with_ai: HashSet<String> =
+                news.iter().filter(|n| n.has("story") && n.has("analysis") && n["analysis"].s("engine") != "rules").map(|n| n.s("story")).collect();
             for n in news.iter_mut() {
                 let Some(a) = n.get("analysis") else { continue };
                 if !a.b("ai_pending") {
@@ -377,7 +482,10 @@ impl Analyzer {
             for n in arr_mut(s, "news").iter_mut() {
                 let id = n.s("id");
                 let Some(a) = n.get_mut("analysis").and_then(|a| a.as_object_mut()) else { continue };
-                if !ids.iter().any(|x| **x == id) || a.get("engine").and_then(|v| v.as_str()) != Some("rules") || a.get("ai_priority").map(truthy).unwrap_or(false) {
+                if !ids.iter().any(|x| **x == id)
+                    || a.get("engine").and_then(|v| v.as_str()) != Some("rules")
+                    || a.get("ai_priority").map(truthy).unwrap_or(false)
+                {
                     continue;
                 }
                 a.insert("ai_pending".into(), json!(true));
@@ -399,7 +507,12 @@ impl Analyzer {
             let list: Vec<String> = s
                 .get("stories")
                 .and_then(|v| v.as_object())
-                .map(|o| o.values().filter(|st| minutes_since(&st.s("first_seen")) < 240.0).map(|st| format!("{}: {}", st.s("key"), st.s("description"))).collect())
+                .map(|o| {
+                    o.values()
+                        .filter(|st| minutes_since(&st.s("first_seen")) < 240.0)
+                        .map(|st| format!("{}: {}", st.s("key"), st.s("description")))
+                        .collect()
+                })
                 .unwrap_or_default();
             list.iter().skip(list.len().saturating_sub(60)).cloned().collect()
         });
@@ -414,7 +527,11 @@ impl Analyzer {
             .collect();
         let lang = if crate::i18n::language() == "en" { "English" } else { "Russian" };
         let user = if local {
-            format!("Allowed topics: {}\n\nWrite summary_ru in Russian and summary_en in English (never in Chinese).\n\nNews items:\n{}", TOPICS.join(", "), Value::Array(payload))
+            format!(
+                "Allowed topics: {}\n\nWrite summary_ru in Russian and summary_en in English (never in Chinese).\n\nNews items:\n{}",
+                TOPICS.join(", "),
+                Value::Array(payload)
+            )
         } else {
             format!(
                 "Instrument universe: {universe}\n\nRecent stories (reuse key if same event):\n{}\n\nResults of past virtual trades by rule:\n{}\n\nCurrent time (UTC): {}\n\nWrite summary_ru in Russian, summary_en in English, credibility_notes_ru and reason_ru in {lang}.\n\nNews items:\n{}",

@@ -49,7 +49,11 @@ fn unix() -> i64 {
 
 impl Auth {
     pub fn new(store: Arc<Store>, path: PathBuf) -> Self {
-        let sessions = std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).and_then(|v| v.as_object().cloned()).unwrap_or_default();
+        let sessions = std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            .and_then(|v| v.as_object().cloned())
+            .unwrap_or_default();
         Auth { store, path, inner: Mutex::new((HashMap::new(), sessions)) }
     }
 
@@ -82,7 +86,11 @@ impl Auth {
         }
         if !self.verify(password) {
             let left = self.fail(ip);
-            return Err(if left > 0 { tr!("Неверный пароль. Осталось попыток: {n}", n = left) } else { tr!("Слишком много попыток. Попробуйте через {m} мин", m = LOCK_MINUTES) });
+            return Err(if left > 0 {
+                tr!("Неверный пароль. Осталось попыток: {n}", n = left)
+            } else {
+                tr!("Слишком много попыток. Попробуйте через {m} мин", m = LOCK_MINUTES)
+            });
         }
         let token = hex::encode(rand::random::<[u8; 32]>());
         {

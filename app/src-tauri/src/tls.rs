@@ -38,8 +38,16 @@ pub fn local_ips() -> Vec<String> {
 }
 
 pub fn host_name() -> String {
-    let n = std::process::Command::new("scutil").args(["--get", "LocalHostName"]).output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
-    if n.is_empty() { "mac".into() } else { n }
+    let n = std::process::Command::new("scutil")
+        .args(["--get", "LocalHostName"])
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default();
+    if n.is_empty() {
+        "mac".into()
+    } else {
+        n
+    }
 }
 
 /// SHA-256 of the DER, "AB:CD:…"
@@ -111,8 +119,11 @@ impl Tls {
         let key_p = self.dir.join("key.pem");
         let meta_p = self.dir.join("cert.json");
         let ips = local_ips();
-        if let (Ok(c), Ok(k), Some(m)) = (std::fs::read_to_string(&cert_p), std::fs::read_to_string(&key_p),
-                                          std::fs::read_to_string(&meta_p).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok())) {
+        if let (Ok(c), Ok(k), Some(m)) = (
+            std::fs::read_to_string(&cert_p),
+            std::fs::read_to_string(&key_p),
+            std::fs::read_to_string(&meta_p).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()),
+        ) {
             let san: Vec<String> = m.arr("ips").iter().filter_map(|v| v.as_str().map(String::from)).collect();
             let fresh = m.i("not_after") - chrono::Utc::now().timestamp() > 30 * 86_400;
             if fresh && ips.iter().all(|ip| san.contains(ip)) && k.contains("PRIVATE KEY") {

@@ -12,7 +12,11 @@ use std::time::{Duration, Instant};
 const BATCH: usize = 25;
 
 pub fn name(lang: &str) -> &'static str {
-    if lang == "en" { "W1ssLock EN" } else { "W1ssLock RU" }
+    if lang == "en" {
+        "W1ssLock EN"
+    } else {
+        "W1ssLock RU"
+    }
 }
 
 static UK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[іїєґІЇЄҐ]").unwrap());
@@ -119,9 +123,20 @@ impl Translator {
                     a.iter()
                         .filter(|n| {
                             let an = &n["analysis"];
-                            an.is_object() && !an.has(&field) && !an.b(&failed) && lang_of(&n.s("title")) != lang && minutes_since(&n.s("published_at")) < 48.0 * 60.0
+                            an.is_object()
+                                && !an.has(&field)
+                                && !an.b(&failed)
+                                && lang_of(&n.s("title")) != lang
+                                && minutes_since(&n.s("published_at")) < 48.0 * 60.0
                         })
-                        .map(|n| (!n["analysis"].b("ai_priority"), -parse_time(&n.s("published_at")).map(|t| t.timestamp()).unwrap_or(0), n.s("id"), n.s("title")))
+                        .map(|n| {
+                            (
+                                !n["analysis"].b("ai_priority"),
+                                -parse_time(&n.s("published_at")).map(|t| t.timestamp()).unwrap_or(0),
+                                n.s("id"),
+                                n.s("title"),
+                            )
+                        })
                         .collect()
                 })
                 .unwrap_or_default()
@@ -134,7 +149,9 @@ impl Translator {
         let titles: Vec<String> = todo.iter().map(|t| t.3.clone()).collect();
         let result: Vec<Option<String>> = match self.translate(&titles, lang) {
             Some(r) => r.into_iter().map(Some).collect(),
-            None if todo.len() > 1 => titles.iter().map(|t| self.translate(std::slice::from_ref(t), lang).and_then(|r| r.into_iter().next())).collect(),
+            None if todo.len() > 1 => {
+                titles.iter().map(|t| self.translate(std::slice::from_ref(t), lang).and_then(|r| r.into_iter().next())).collect()
+            }
             None => vec![None],
         };
         // nothing came back at all: the shortcut itself is not working — keep the items for later

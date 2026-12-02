@@ -205,7 +205,8 @@ impl Research {
         let Some(item) = item else { return 0 };
         let text: String = item.s("text").chars().take(2000).collect();
         let user = format!("Source: {}\nTitle: {}\n\n{text}", item.s("source"), item.s("title"));
-        let res = llm::ask(&self.store, PROMPT, &user, Some(&schema()), "low", 1200).and_then(|t| serde_json::from_str::<Value>(&t).map_err(|e| e.to_string()));
+        let res = llm::ask(&self.store, PROMPT, &user, Some(&schema()), "low", 1200)
+            .and_then(|t| serde_json::from_str::<Value>(&t).map_err(|e| e.to_string()));
         match res {
             Ok(mut a) => {
                 if CJK.is_match(&a.s("finding_ru")) {
@@ -221,9 +222,8 @@ impl Research {
     }
 
     pub fn list(&self, limit: usize) -> Vec<Value> {
-        self.store.read(|s| {
-            items(s).iter().rev().filter(|x| x.has("question") && x.s("question") != "not_relevant").take(limit).map(strip_text).collect()
-        })
+        self.store
+            .read(|s| items(s).iter().rev().filter(|x| x.has("question") && x.s("question") != "not_relevant").take(limit).map(strip_text).collect())
     }
 
     pub fn library(&self, f: &Value) -> Value {
@@ -239,7 +239,10 @@ impl Research {
                 .filter(|x| f.s("evidence").is_empty() || x.s("evidence") == f.s("evidence"))
                 .filter(|x| f.s("read") != "relevant" || (x.has("question") && x.s("question") != "not_relevant"))
                 .filter(|x| f.s("read") != "waiting" || (!x.has("question") && !x.b("failed")))
-                .filter(|x| q.is_empty() || format!("{} {} {} {}", x.s("title"), x.s("finding_ru"), x.s("finding_en"), x.s("source")).to_lowercase().contains(&q))
+                .filter(|x| {
+                    q.is_empty()
+                        || format!("{} {} {} {}", x.s("title"), x.s("finding_ru"), x.s("finding_en"), x.s("source")).to_lowercase().contains(&q)
+                })
                 .collect();
             json!({ "total": list.len(), "items": list.iter().take(limit).map(|x| strip_text(x)).collect::<Vec<_>>() })
         })
