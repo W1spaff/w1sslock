@@ -40,8 +40,12 @@
       kpi('Текущие настройки', curStrat && curStrat.n ? `<span class="${cls(curStrat.mean)}">${pp(curStrat.mean)}</span>` : '—', strat(d.current)),
       kpi('Доказано стратегий', String(Object.keys(d.proven).length), T('по типам событий'))
     ].join('');
+    // "proven" only for the strategy the trader really uses (picked on older stories, confirmed on newer ones)
+    const pv = d.proven[cur];
+    const isProven = s => pv && pv.hold === s.hold && pv.tp === s.tp && pv.sl === s.sl;
     const verdict = s => s.n < d.min_samples ? `<span class="tag">${T('мало данных')}</span>`
-      : s.significant && s.lo > 0 ? `<span class="tag ok">${s.n >= d.proven_samples ? T('доказано') : T('похоже на плюс')}</span>`
+      : isProven(s) ? `<span class="tag ok">${T('доказано')}</span>`
+      : s.significant && s.lo > 0 ? `<span class="tag ok">${T('похоже на плюс')}</span>`
         : s.significant && s.hi < 0 ? `<span class="tag bad">${T('убыточно')}</span>` : `<span class="tag wait">${T('не отличить от нуля')}</span>`;
     $('#expTable').innerHTML = d.strategies.length && d.strategies[0].n ? table(['Стратегия', 'Новостей', 'Средний результат', 'Строгий интервал', 'В плюсе', 'Вывод'],
       d.strategies.slice(0, 20).map(s => [strat(s) + (s === curStrat ? ` <span class="tag">${T('сейчас')}</span>` : ''), s.n,

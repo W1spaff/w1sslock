@@ -316,21 +316,37 @@ impl Notifier {
             let h = obj_mut(notify(s), "health");
             let gone: Vec<String> = h.iter().filter(|(k, v)| !v.b("once") && !problems.iter().any(|p| &p.0 == *k)).map(|(k, _)| k.clone()).collect();
             for k in gone {
-                if h.remove(&k).map(|v| v.b("sent")).unwrap_or(false) {
-                    fixed.push(k);
+                // an alert already sent stays until its "fixed" message goes out (it may wait for quiet hours to end)
+                if h.get(&k).map(|v| v.b("sent")).unwrap_or(false) {
+                    h[&k]["resolved"] = json!(true);
+                } else {
+                    h.remove(&k);
                 }
             }
             for (k, text) in &problems {
-                h.entry(k.clone()).or_insert_with(|| json!({ "since": iso(), "sent": false }))["text"] = json!(text);
+                let e = h.entry(k.clone()).or_insert_with(|| json!({ "since": iso(), "sent": false }));
+                e["text"] = json!(text);
+                e["resolved"] = json!(false);
             }
             for (k, v) in h.iter() {
                 if !v.b("sent") && (v.b("once") || minutes_since(&v.s("since")) >= HEALTH_PERSIST_MIN) {
                     send.push((k.clone(), v.s("text")));
                 }
+                if v.b("resolved") {
+                    fixed.push(k.clone());
+                }
             }
         });
         if self.quiet_now(cfg) {
-            return; // problems stay unsent and go out when quiet hours end, if they still matter
+            return; // alerts and "fixed" messages wait for the end of quiet hours, if they still matter
+        }
+        if !fixed.is_empty() {
+            self.store.with(|s| {
+                let h = obj_mut(notify(s), "health");
+                for k in &fixed {
+                    h.remove(k);
+                }
+            });
         }
         for (k, text) in send {
             self.deliver(&format!("⚠️ W1ssLock: {text}"), "health", None, 0);
@@ -861,6 +877,7 @@ pub fn health_problems(s: &Value, cfg: &Value) -> Vec<(String, String)> {
 #[cfg(test)]
 mod health_tests {
     use super::*;
+    use std::sync::Mutex;
 
     #[test]
     fn health_sees_stale_news_failing_feeds_prices_and_stuck_analysis() {
@@ -875,5 +892,51 @@ mod health_tests {
         let keys: Vec<String> = health_problems(&bad, &cfg).into_iter().map(|p| p.0).collect();
         assert_eq!(keys, ["news_stale", "feeds", "prices", "analysis"]);
         assert!(health_problems(&bad, &json!({ "finnhub_key": "" })).iter().all(|p| p.0 != "prices"), "no key, no price alarm");
+    }
+
+    static SENT: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    fn fake(_ch: &str, text: &str) -> String {
+        SENT.lock().unwrap().push(text.to_string());
+        "ok".into()
+    }
+
+    #[test]
+    fn health_alert_waits_out_quiet_hours_and_says_when_fixed() {
+        let store = crate::store::temp_store("health");
+        let h = Local::now().hour() as i64;
+        let quiet = json!({ "notify_quiet_from": h, "notify_quiet_to": (h + 23) % 24 }); // quiet all day except the hour before now
+        let loud = json!({ "notify_quiet_from": -1, "notify_quiet_to": -1 });
+        store.update_config(
+            json!({ "notify_imessage_to": "+380000000000", "notify_health": true, "finnhub_key": "k", "demo_prices": false }).as_object().unwrap(),
+        );
+        store.update_config(loud.as_object().unwrap());
+        let market = Arc::new(crate::market::Market::new(store.clone()));
+        let trader = Arc::new(Trader::new(store.clone(), market, Arc::new(crate::trader::Learner::new(store.clone()))));
+        let n = Notifier::new(store.clone(), trader);
+        *n.fake.lock().unwrap() = Some(fake);
+        let sent = || SENT.lock().unwrap().clone();
+
+        store.with(|s| {
+            s["status"] = json!({ "prices": { "error": "timeout", "at": iso() } });
+            s["unclean_start"] = json!(true);
+        });
+        n.health(&store.config());
+        assert!(sent().iter().any(|t| t.contains("неожиданной остановки")), "restart reported at once: {:?}", sent());
+        assert!(!sent().iter().any(|t| t.contains("Finnhub")), "a fresh problem waits 15 min first");
+        store.with(|s| s["notify"]["health"]["prices"]["since"] = json!(iso_at(now() - chrono::Duration::minutes(20))));
+        n.health(&store.config());
+        n.health(&store.config());
+        assert_eq!(sent().iter().filter(|t| t.contains("Finnhub")).count(), 1, "sent once");
+        assert_eq!(sent().iter().filter(|t| t.contains("неожиданной остановки")).count(), 1, "restart reported once");
+
+        store.update_config(quiet.as_object().unwrap());
+        store.with(|s| s["status"]["prices"] = json!({ "ok": true, "at": iso() }));
+        n.health(&store.config());
+        assert!(!sent().iter().any(|t| t.contains("снова в порядке")), "nothing during quiet hours");
+        store.update_config(loud.as_object().unwrap());
+        n.health(&store.config());
+        n.health(&store.config());
+        assert_eq!(sent().iter().filter(|t| t.contains("снова в порядке")).count(), 1, "'fixed' sent once after quiet hours");
+        assert!(store.read(|s| s["notify"]["health"].as_object().map(|o| o.is_empty()).unwrap_or(true)));
     }
 }

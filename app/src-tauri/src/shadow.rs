@@ -22,16 +22,17 @@ const KEEP_SAMPLES: usize = 3000;
 const HOLDS: [i64; 4] = [5, 15, 30, 60];
 const TPS: [Option<f64>; 4] = [None, Some(0.5), Some(1.0), Some(1.5)];
 const SLS: [Option<f64>; 3] = [None, Some(0.5), Some(1.0)];
-const CONTROL_DELAY_MIN: (f64, f64) = (30.0, 240.0);
-const WATCH_EVERY: Duration = Duration::from_secs(300);
+const CONTROL_DELAY_MIN: (f64, f64) = (75.0, 240.0); // starts after the longest news horizon (60 min)
+const WATCH_EVERY: Duration = Duration::from_secs(60);
 const WATCH_MAX: usize = 20;
+const WATCH_BATCH: usize = 4; // 4 a minute: each of the 20 every 5 min, without bursts that starve the trader's quotes
 const STRICT_Z: f64 = 3.3; // 95 % split over the 48 strategies (Bonferroni, two-sided)
 
 pub struct Shadow {
     store: Arc<Store>,
     market: Arc<dyn Prices>,
     pub terminal: OnceLock<Arc<Terminal>>,
-    watched: Mutex<Option<Instant>>,
+    watched: Mutex<(Option<Instant>, usize)>,
 }
 
 fn sh(s: &Value) -> &Value {
@@ -86,10 +87,10 @@ fn grid(rows: &[&Value], cost: &dyn Fn(&Value) -> f64) -> Vec<Value> {
 /// Picks a strategy on the older stories, then requires it to stay positive on the newer ones it was not picked on.
 fn pick_proven(rows: &[Value], cost: &dyn Fn(&Value) -> f64) -> Option<Value> {
     let story = |x: &Value| if x.s("story").is_empty() { x.s("id") } else { x.s("story") };
-    let mut order: Vec<String> = vec![];
+    let (mut order, mut seen): (Vec<String>, std::collections::HashSet<String>) = (vec![], Default::default());
     for x in rows {
         let k = story(x);
-        if !order.contains(&k) {
+        if seen.insert(k.clone()) {
             order.push(k);
         }
     }
@@ -179,7 +180,7 @@ impl Shadow {
                 o.entry(k).or_insert(d);
             }
         });
-        Shadow { store, market, terminal: OnceLock::new(), watched: Mutex::new(None) }
+        Shadow { store, market, terminal: OnceLock::new(), watched: Mutex::new((None, 0)) }
     }
 
     pub fn run_once(&self) {
@@ -188,23 +189,26 @@ impl Shadow {
         self.fill();
     }
 
-    /// Every 5 min, quote the tickers news usually moves, so the price at a later story's publication is on record.
+    /// Quote the 20 tickers news usually moves, 4 a minute in turn, so the price at a later story's publication is on record.
     fn watch(&self) {
-        {
+        let pos = {
             let mut w = self.watched.lock().unwrap();
-            if w.map(|t| t.elapsed() < WATCH_EVERY).unwrap_or(false) {
+            if w.0.map(|t| t.elapsed() < WATCH_EVERY).unwrap_or(false) {
                 return;
             }
-            *w = Some(Instant::now());
-        }
+            w.0 = Some(Instant::now());
+            w.1 = (w.1 + WATCH_BATCH) % WATCH_MAX;
+            w.1
+        };
         let mut count: BTreeMap<String, usize> = BTreeMap::new();
         for x in self.store.read(|s| sh(s).arr("samples")).iter().rev().take(500) {
             *count.entry(x.s("ticker")).or_default() += 1;
         }
         let mut top: Vec<(String, usize)> = count.into_iter().filter(|(t, _)| !t.is_empty()).collect();
         top.sort_by(|a, b| b.1.cmp(&a.1));
-        for (t, _) in top.into_iter().take(WATCH_MAX) {
-            let _ = self.market.quote(&t);
+        top.truncate(WATCH_MAX);
+        for (t, _) in top.iter().skip(pos).take(WATCH_BATCH) {
+            let _ = self.market.quote(t);
         }
     }
 
@@ -263,12 +267,15 @@ impl Shadow {
                     let published = parse_time(&st.s("first_seen"));
                     let pub_price = published.and_then(|t| self.market.price_at(&sg.s("ticker"), t.timestamp()));
                     // control: same ticker and direction at a random later time, to separate the news from ordinary drift
-                    let delay = CONTROL_DELAY_MIN.0 + rand::random::<f64>() * (CONTROL_DELAY_MIN.1 - CONTROL_DELAY_MIN.0);
-                    pending.push(json!({
-                        "id": id_for(&format!("{id}control")), "pair": id, "story": key, "event": if st.s("event_type").is_empty() { "other".to_string() } else { st.s("event_type") },
-                        "ticker": sg.s("ticker"), "dir": sg.s("direction"), "variant": "control",
-                        "at": iso_at(now() + chrono::Duration::seconds((delay * 60.0) as i64)), "entry": null, "out": {}, "path": []
-                    }));
+                    // (late news is never paired in the report, so it gets none)
+                    if variant != "late" {
+                        let delay = CONTROL_DELAY_MIN.0 + rand::random::<f64>() * (CONTROL_DELAY_MIN.1 - CONTROL_DELAY_MIN.0);
+                        pending.push(json!({
+                            "id": id_for(&format!("{id}control")), "pair": id, "story": key, "event": if st.s("event_type").is_empty() { "other".to_string() } else { st.s("event_type") },
+                            "ticker": sg.s("ticker"), "dir": sg.s("direction"), "variant": "control",
+                            "at": iso_at(now() + chrono::Duration::seconds((delay * 60.0) as i64)), "entry": null, "out": {}, "path": []
+                        }));
+                    }
                     pending.push(json!({
                         "id": id, "story": key, "published": st.s("first_seen"), "pub_price": opt(pub_price), "headline": st.s("headline").chars().take(140).collect::<String>(),
                         "event": if st.s("event_type").is_empty() { "other".to_string() } else { st.s("event_type") },

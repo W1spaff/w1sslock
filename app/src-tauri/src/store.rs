@@ -49,6 +49,7 @@ pub struct Store {
     config: Mutex<Value>,
     secrets: Mutex<HashMap<String, String>>,
     dirty: AtomicBool,
+    saving: Mutex<()>,
 }
 
 fn load_json(p: &Path) -> Option<Value> {
@@ -80,6 +81,23 @@ fn load_state(dir: &Path, path: &Path) -> Option<Value> {
     }
     let kept = dir.join(format!("state.corrupt-{}.json", chrono::Local::now().format("%Y%m%d-%H%M%S")));
     let _ = std::fs::rename(path, &kept);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&kept, std::fs::Permissions::from_mode(0o600));
+    }
+    // keep only the 3 newest damaged copies (they hold bank data too)
+    let mut damaged: Vec<PathBuf> = std::fs::read_dir(dir)
+        .map(|r| {
+            r.filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|p| p.file_name().and_then(|n| n.to_str()).map(|n| n.starts_with("state.corrupt-")).unwrap_or(false))
+                .collect()
+        })
+        .unwrap_or_default();
+    damaged.sort();
+    for old in damaged.iter().take(damaged.len().saturating_sub(3)) {
+        let _ = std::fs::remove_file(old);
+    }
     let restored = backups(dir).iter().rev().find_map(|b| load_json(b).map(|v| (b.clone(), v)));
     match &restored {
         Some((b, _)) => {
@@ -136,6 +154,7 @@ impl Store {
             config: Mutex::new(config),
             secrets: Mutex::new(secrets),
             dirty: AtomicBool::new(false),
+            saving: Mutex::new(()),
         };
         if moved {
             s.write_config();
@@ -209,6 +228,8 @@ impl Store {
     }
 
     pub fn save_if_dirty(&self) {
+        // one save at a time: the background saver and the quit handler share state.json.tmp
+        let _saving = self.saving.lock().unwrap_or_else(|e| e.into_inner());
         if !self.dirty.swap(false, Ordering::SeqCst) {
             return;
         }
