@@ -250,5 +250,7 @@
   "Укажите название (платформа, банк)": "Enter a name (platform, bank)",
   "Проверка идеи: пока мало пар «новость / случайный вход» ({n}).": "Reality check: not enough news / random-entry pairs yet ({n}).",
   "Проверка идеи (15 мин, {n} новостей): новости {d} против случайного входа (интервал {lo} … {hi}).": "Reality check (15 min, {n} stories): news {d} versus a random entry (interval {lo} … {hi}).",
-  "До нашего входа цена уже прошла {b}, после входа — {a} (после комиссий).": "Before our entry the price had already moved {b}; after entry {a} (after costs)."
+  "До нашего входа цена уже прошла {b}, после входа — {a} (после комиссий).": "Before our entry the price had already moved {b}; after entry {a} (after costs).",
+  "state.json повреждён — сохранён как {kept}, данные восстановлены из {b}": "state.json was damaged — kept as {kept}, data restored from {b}",
+  "state.json повреждён — сохранён как {kept}, резервной копии нет": "state.json was damaged — kept as {kept}, no backup available"
 }

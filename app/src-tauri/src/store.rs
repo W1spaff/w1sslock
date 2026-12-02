@@ -55,6 +55,41 @@ fn load_json(p: &Path) -> Option<Value> {
     std::fs::read_to_string(p).ok().and_then(|s| serde_json::from_str(&s).ok())
 }
 
+const BACKUPS_KEEP: usize = 7;
+
+fn backups(dir: &Path) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = std::fs::read_dir(dir.join("backups"))
+        .map(|r| {
+            r.filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|p| p.file_name().and_then(|n| n.to_str()).map(|n| n.starts_with("state-")).unwrap_or(false))
+                .collect()
+        })
+        .unwrap_or_default();
+    v.sort(); // state-YYYY-MM-DD.json sorts by date
+    v
+}
+
+/// A damaged state.json must never be replaced by an empty state on the next save:
+/// keep it aside and start from the newest daily backup instead.
+fn load_state(dir: &Path, path: &Path) -> Option<Value> {
+    if !path.exists() {
+        return None;
+    }
+    if let Some(v) = load_json(path) {
+        return Some(v);
+    }
+    let kept = dir.join(format!("state.corrupt-{}.json", chrono::Local::now().format("%Y%m%d-%H%M%S")));
+    let _ = std::fs::rename(path, &kept);
+    let restored = backups(dir).iter().rev().find_map(|b| load_json(b).map(|v| (b.clone(), v)));
+    match &restored {
+        Some((b, _)) => {
+            log(&crate::tr!("state.json повреждён — сохранён как {kept}, данные восстановлены из {b}", kept = kept.display(), b = b.display()))
+        }
+        None => log(&crate::tr!("state.json повреждён — сохранён как {kept}, резервной копии нет", kept = kept.display())),
+    }
+    restored.map(|r| r.1)
+}
+
 fn merge(base: Value, over: Option<Value>) -> Value {
     let mut b = base;
     if let (Some(bo), Some(Value::Object(o))) = (b.as_object_mut(), over) {
@@ -87,7 +122,7 @@ impl Store {
             config[*k] = json!("");
         }
         i18n::set_language(&config.s("language"));
-        let mut state = merge(fresh_state(), load_json(&state_path));
+        let mut state = merge(fresh_state(), load_state(&dir, &state_path));
         let fin = merge(fresh_finance(), state.get("finance").cloned());
         state["finance"] = fin;
         let s = Store {
@@ -177,8 +212,29 @@ impl Store {
         let json = { serde_json::to_string(&*self.state.lock().unwrap()).unwrap_or_default() };
         let tmp = self.state_path.with_extension("json.tmp");
         // state.json holds bank transactions: readable by this user only (the rename keeps the 0600 file)
-        if write_private(&tmp, json).is_ok() {
-            let _ = std::fs::rename(&tmp, &self.state_path);
+        if write_private(&tmp, json).is_ok() && std::fs::rename(&tmp, &self.state_path).is_ok() {
+            self.daily_backup();
+        }
+    }
+
+    /// Once a day: copy the just-saved state.json to backups/state-YYYY-MM-DD.json (owner-only), keep the newest 7.
+    fn daily_backup(&self) {
+        let dir = self.dir.join("backups");
+        let today = dir.join(format!("state-{}.json", chrono::Local::now().format("%Y-%m-%d")));
+        if today.exists() || std::fs::create_dir_all(&dir).is_err() {
+            return;
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700));
+        }
+        if let Ok(data) = std::fs::read(&self.state_path) {
+            let _ = write_private(&today, data);
+        }
+        let all = backups(&self.dir);
+        for old in all.iter().take(all.len().saturating_sub(BACKUPS_KEEP)) {
+            let _ = std::fs::remove_file(old);
         }
     }
 
@@ -203,4 +259,33 @@ pub fn temp_store(tag: &str) -> std::sync::Arc<Store> {
     let dir = std::env::temp_dir().join(format!("w1ss-test-{tag}-{}-{}", std::process::id(), rand::random::<u32>()));
     std::fs::create_dir_all(&dir).unwrap();
     std::sync::Arc::new(Store::open(dir))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn daily_backup_and_recovery_from_a_damaged_state() {
+        let st = temp_store("backup");
+        st.with(|s| s["marker"] = json!("keep me"));
+        st.save_if_dirty();
+        let b = backups(&st.dir);
+        assert_eq!(b.len(), 1, "one backup for today");
+        for i in 0..9 {
+            std::fs::write(st.dir.join("backups").join(format!("state-2000-01-0{i}.json")), "{}").unwrap();
+        }
+        st.with(|s| s["marker"] = json!("keep me"));
+        std::fs::remove_file(&b[0]).unwrap();
+        st.save_if_dirty();
+        assert_eq!(backups(&st.dir).len(), BACKUPS_KEEP, "old backups pruned");
+        assert!(backups(&st.dir).last().unwrap().ends_with(b[0].file_name().unwrap()), "today's backup is kept");
+
+        std::fs::write(&st.state_path, "{ half-written").unwrap();
+        let again = Store::open(st.dir.clone());
+        assert_eq!(again.read(|s| s.s("marker")), "keep me", "restored from the backup, not started empty");
+        let corrupt =
+            std::fs::read_dir(&st.dir).unwrap().filter_map(|e| e.ok()).any(|e| e.file_name().to_string_lossy().starts_with("state.corrupt-"));
+        assert!(corrupt, "the damaged file is kept aside");
+    }
 }
