@@ -89,11 +89,13 @@ pub fn parse_block(b: &str) -> ParsedItem {
 pub struct NewsCollector {
     store: Arc<Store>,
     cache_headers: Mutex<HashMap<String, (Option<String>, Option<String>)>>,
+    /// ids removed as unimportant, so feeds that still list them do not add them back (until KEEP_HOURS)
+    pruned: Mutex<HashMap<String, chrono::DateTime<chrono::Utc>>>,
 }
 
 impl NewsCollector {
     pub fn new(store: Arc<Store>) -> Self {
-        NewsCollector { store, cache_headers: Mutex::new(HashMap::new()) }
+        NewsCollector { store, cache_headers: Mutex::new(HashMap::new()), pruned: Mutex::new(HashMap::new()) }
     }
 
     /// 24 parallel downloads; feeds that did not change answer "304 Not Modified" (no download).
@@ -186,14 +188,20 @@ impl NewsCollector {
 
     fn merge(&self, items: Vec<Value>) -> usize {
         let cutoff = now() - chrono::Duration::hours(KEEP_HOURS);
+        let mut pruned = self.pruned.lock().unwrap();
+        pruned.retain(|_, t| *t >= cutoff);
         self.store.with(|s| {
+            let removed = prune_unimportant(s);
+            for (id, t) in removed {
+                pruned.insert(id, t);
+            }
             let news = arr_mut(s, "news");
             let mut known: HashSet<String> = news.iter().map(|n| n.s("id")).collect();
             let mut titles: HashSet<(String, String)> = news.iter().map(|n| (n.s("owner"), n.s("title").to_lowercase())).collect();
             let mut added = 0;
             for it in items {
                 let key = (it.s("owner"), it.s("title").to_lowercase());
-                if known.contains(&it.s("id")) || titles.contains(&key) {
+                if known.contains(&it.s("id")) || titles.contains(&key) || pruned.contains_key(&it.s("id")) {
                     continue;
                 }
                 if parse_time(&it.s("published_at")).map(|t| t < cutoff).unwrap_or(true) {
@@ -212,6 +220,32 @@ impl NewsCollector {
 }
 
 pub const KEEP_HOURS: i64 = 48;
+/// Routine news (importance <= 2, story not traded) is removed after this many hours; important news stays KEEP_HOURS.
+pub const ROUTINE_KEEP_HOURS: i64 = 6;
+
+/// Removes analysed routine news older than ROUTINE_KEEP_HOURS (keeps the state file and memory small).
+/// Kept: not yet analysed, waiting for the AI, importance >= 3, or part of an important / traded story.
+/// Stories left without news are dropped by the verifier. Returns the removed ids with their publish time.
+pub fn prune_unimportant(s: &mut Value) -> Vec<(String, chrono::DateTime<chrono::Utc>)> {
+    let cutoff = now() - chrono::Duration::hours(ROUTINE_KEEP_HOURS);
+    let keep_stories: HashSet<String> = s
+        .get("stories")
+        .and_then(|v| v.as_object())
+        .map(|o| o.iter().filter(|(_, st)| st.b("traded") || st.i("importance") >= 3).map(|(k, _)| k.clone()).collect())
+        .unwrap_or_default();
+    let mut removed = vec![];
+    arr_mut(s, "news").retain(|n| {
+        let Some(a) = n.get("analysis").filter(|a| a.is_object()) else { return true };
+        let Some(t) = parse_time(&n.s("published_at")) else { return true };
+        let important = a.b("ai_pending") || a.i("importance") >= 3 || (n.has("story") && keep_stories.contains(&n.s("story")));
+        if important || t >= cutoff {
+            return true;
+        }
+        removed.push((n.s("id"), t));
+        false
+    });
+    removed
+}
 
 pub fn build(name: &str, owner: &str, tier: i64, title: &str, desc: &str, url: &str, published: Option<chrono::DateTime<chrono::Utc>>, topic: &str) -> Value {
     let mut p = published.unwrap_or_else(now);
@@ -240,6 +274,25 @@ mod tests {
     fn future_dates_clamped() {
         let v = build("X", "x", 2, "T", "", "https://e/1", Some(now() + chrono::Duration::days(3)), "world");
         assert!(parse_time(&v.s("published_at")).unwrap() <= now());
+    }
+    #[test]
+    fn prunes_only_old_routine_news() {
+        let ago = |h: i64| iso_at(now() - chrono::Duration::hours(h));
+        let mut s = json!({
+            "stories": { "big": { "importance": 4 }, "done": { "traded": true, "importance": 2 } },
+            "news": [
+                { "id": "old_routine", "published_at": ago(10), "analysis": { "importance": 2 } },
+                { "id": "fresh_routine", "published_at": ago(2), "analysis": { "importance": 2 } },
+                { "id": "old_important", "published_at": ago(10), "analysis": { "importance": 4 } },
+                { "id": "old_in_big_story", "published_at": ago(10), "analysis": { "importance": 2 }, "story": "big" },
+                { "id": "old_traded", "published_at": ago(10), "analysis": { "importance": 1 }, "story": "done" },
+                { "id": "old_ai_pending", "published_at": ago(10), "analysis": { "importance": 2, "ai_pending": true } },
+                { "id": "old_unanalysed", "published_at": ago(10), "analysis": null }
+            ]
+        });
+        let removed = prune_unimportant(&mut s);
+        assert_eq!(removed.iter().map(|r| r.0.as_str()).collect::<Vec<_>>(), vec!["old_routine"]);
+        assert_eq!(s.arr("news").len(), 6);
     }
     #[test]
     fn parse_rss() {
