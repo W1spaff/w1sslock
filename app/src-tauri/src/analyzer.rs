@@ -9,6 +9,7 @@ use crate::util::*;
 use regex::Regex;
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock};
 
 pub static UNIVERSE: LazyLock<Map<String, Value>> = LazyLock::new(|| {
@@ -364,11 +365,13 @@ fn schema(local: bool) -> Value {
 pub struct Analyzer {
     store: Arc<Store>,
     learner: Arc<Learner>,
+    /// batch size limit after a cut-off answer; grows back by one per answer that fits
+    cap: AtomicUsize,
 }
 
 impl Analyzer {
     pub fn new(store: Arc<Store>, learner: Arc<Learner>) -> Self {
-        Analyzer { store, learner }
+        Analyzer { store, learner, cap: AtomicUsize::new(BATCH) }
     }
 
     /// Stage 1: every new item gets the keyword analysis at once; fresh ones queue for the AI.
@@ -398,7 +401,7 @@ impl Analyzer {
         if llm::engine(&self.store) == "rules" || !llm::available(&self.store) {
             return 0;
         }
-        let size = if llm::is_local(&self.store) { 8 } else { BATCH };
+        let size = (if llm::is_local(&self.store) { 8 } else { BATCH }).min(self.cap.load(Ordering::Relaxed)).max(1);
         let batch: Vec<Value> = self.store.with(|s| {
             let news = arr_mut(s, "news");
             let with_ai: HashSet<String> =
@@ -443,13 +446,17 @@ impl Analyzer {
             return 0;
         }
         let results = match self.ai_analysis(&batch) {
-            Ok(r) => r,
+            Ok(r) => {
+                self.cap.store((self.cap.load(Ordering::Relaxed) + 1).min(BATCH), Ordering::Relaxed);
+                r
+            }
             Err(e) => {
                 log(tr!("Ошибка анализа ИИ — {e}. Использую правила.", e = e));
                 self.store.status("claude", json!({ "error": e }));
                 // an answer cut off mid-JSON means the batch was too long for one reply: try each half once
                 let mut r = HashMap::new();
                 if batch.len() > 1 && e.contains("EOF while parsing") {
+                    self.cap.store(batch.len().div_ceil(2), Ordering::Relaxed); // later batches start at the size that fits
                     for half in batch.chunks(batch.len().div_ceil(2)) {
                         match self.ai_analysis(half) {
                             Ok(x) => r.extend(x),
@@ -639,9 +646,11 @@ mod tests {
                 .collect::<Vec<_>>())
         });
         crate::llm::set_fake(Some(fake));
-        let done = Analyzer::new(store.clone(), Arc::new(crate::trader::Learner::new(store.clone()))).ai_pass();
+        let analyzer = Analyzer::new(store.clone(), Arc::new(crate::trader::Learner::new(store.clone())));
+        let done = analyzer.ai_pass();
         crate::llm::set_fake(None);
         assert_eq!(done, 4, "both halves of 2 fit");
+        assert_eq!(analyzer.cap.load(Ordering::Relaxed), 2, "the next batch starts at the size that fit");
         assert!(store.read(|s| s.arr("news").iter().all(|n| n["analysis"].s("engine") == "claude")));
     }
     fn ra(t: &str) -> Value {
