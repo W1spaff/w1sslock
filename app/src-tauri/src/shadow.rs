@@ -66,6 +66,12 @@ fn count_independent(shv: &mut Value, x: &Value) {
     }
 }
 
+fn summary(v: &[f64]) -> Value {
+    let n = v.len();
+    json!({ "n": n, "avg": if n == 0 { 0.0 } else { round(v.iter().sum::<f64>() / n as f64, 3) },
+            "win_rate": if n == 0 { Value::Null } else { fnum(round(v.iter().filter(|r| **r > 0.0).count() as f64 * 100.0 / n as f64, 1)) } })
+}
+
 fn samples_ref(s: &Value) -> &[Value] {
     sh(s).get("samples").and_then(|v| v.as_array()).map(|a| a.as_slice()).unwrap_or(&[])
 }
@@ -109,12 +115,14 @@ fn independent<'a>(rows: &[&'a Value]) -> Vec<&'a Value> {
         .collect()
 }
 
-/// Independent results at one horizon for verified/single tests that pass `keep`, one per story.
-fn outcomes(samples: &[Value], h: i64, keep: impl Fn(&Value) -> bool) -> Vec<f64> {
+const FRESH: &[&str] = &["verified", "single"];
+
+/// Independent results at one horizon, one per story: tests of `variants` are made independent together, then `keep` filters.
+fn outcomes(samples: &[Value], h: i64, variants: &[&str], keep: impl Fn(&Value) -> bool) -> Vec<f64> {
     let hs = h.to_string();
     let rows: Vec<&Value> = samples
         .iter()
-        .filter(|x| ["verified", "single"].contains(&x.s("variant").as_str()) && x.get("out").and_then(|o| o.get(&hs)).is_some())
+        .filter(|x| variants.contains(&x.s("variant").as_str()) && x.get("out").and_then(|o| o.get(&hs)).is_some())
         .collect();
     story_means(independent(&rows).into_iter().filter(|x| keep(x)).map(|x| (story_of(x), num(&x["out"][&hs]))).collect())
 }
@@ -533,7 +541,7 @@ impl Shadow {
     /// Single-source news may be traded only when its 15-minute result is above zero with 95 % confidence.
     pub fn single_source_ok(&self) -> bool {
         self.store.read(|s| {
-            let st = stats(&outcomes(samples_ref(s), 15, |x| x.s("variant") == "single"));
+            let st = stats(&outcomes(samples_ref(s), 15, FRESH, |x| x.s("variant") == "single"));
             st.i("n") >= PROVEN_SAMPLES && st.f("lo") > 0.0
         })
     }
@@ -683,35 +691,27 @@ impl Shadow {
         Value::Object(out)
     }
 
+    /// What the Learning tab and the research verdicts show: the same independent counting the trader uses
+    /// (the newest tests on record; "late" ones are made independent among themselves).
     pub fn evidence(&self) -> Value {
         self.store.read(|s| {
-            let shv = sh(s);
-            let stats: Vec<Value> = shv.get("stats").and_then(|v| v.as_object()).map(|o| o.values().cloned().collect()).unwrap_or_default();
-            let pick = |vars: &[&str], h: i64| {
-                let hs = h.to_string();
-                let rows: Vec<&Value> = stats.iter().flat_map(|v| vars.iter().filter_map(|var| v.get(*var).and_then(|x| x.get(&hs))).collect::<Vec<_>>()).collect();
-                agg(&rows)
-            };
+            let (shv, rows) = (sh(s), samples_ref(s));
             let mut by_variant = Map::new();
             for v in ["verified", "single", "late"] {
-                let mut m = Map::new();
-                for h in HORIZONS {
-                    m.insert(h.to_string(), pick(&[v], h));
-                }
+                let pool: &[&str] = if v == "late" { &["late"] } else { FRESH };
+                let m: Map<String, Value> = HORIZONS.iter().map(|h| (h.to_string(), summary(&outcomes(rows, *h, pool, |x| x.s("variant") == v)))).collect();
                 by_variant.insert(v.into(), Value::Object(m));
             }
-            let mut by_h = Map::new();
-            for h in HORIZONS {
-                by_h.insert(h.to_string(), pick(&["verified", "single"], h));
-            }
+            let by_h: Map<String, Value> = HORIZONS.iter().map(|h| (h.to_string(), summary(&outcomes(rows, *h, FRESH, |_| true)))).collect();
             json!({ "by_variant": by_variant, "by_horizon": by_h, "samples": shv.i("done"), "pending": shv.arr("pending").iter().filter(|x| x.s("variant") != "control").count(), "dropped": shv.i("dropped") })
         })
     }
 
+    /// Per rule, exactly what the trader weighs: independent verified/single results, never trimmed.
     pub fn table(&self) -> Vec<Value> {
         let mut rows: Vec<Value> = self.store.read(|s| {
             sh(s)
-                .get("stats")
+                .get("indep")
                 .and_then(|v| v.as_object())
                 .map(|o| {
                     o.iter()
@@ -719,10 +719,7 @@ impl Shadow {
                             let p: Vec<&str> = rule.split('|').collect();
                             let mut r = json!({ "rule": rule, "event_type": p.first(), "ticker": p.get(1), "direction": p.get(2) });
                             for h in HORIZONS {
-                                let hs = h.to_string();
-                                let rows: Vec<&Value> =
-                                    ["verified", "single", "late"].iter().filter_map(|var| v.get(*var).and_then(|x| x.get(&hs))).collect();
-                                r[format!("h{h}")] = agg(&rows);
+                                r[format!("h{h}")] = agg(&v.get(h.to_string()).into_iter().collect::<Vec<_>>());
                             }
                             r
                         })
@@ -733,7 +730,6 @@ impl Shadow {
         rows.sort_by(|a, b| b["h15"].i("n").cmp(&a["h15"].i("n")));
         rows
     }
-
     pub fn reality_check(&self, horizon: i64) -> Value {
         self.store.read(|s| reality(&sh(s).arr("samples"), &sh(s).arr("controls"), horizon))
     }
@@ -809,19 +805,21 @@ mod tests {
                               "variant": "single", "at": at(m), "out": { "15": 0.4 } }));
         }
         rows.push(json!({ "id": "c", "story": "u", "event": "war", "ticker": "ITA", "dir": "short", "variant": "single", "at": at(0), "out": { "15": -0.1 } }));
-        let longs = outcomes(&rows, 15, |x| x.s("dir") == "long");
+        let longs = outcomes(&rows, 15, FRESH, |x| x.s("dir") == "long");
         assert_eq!(longs.len(), 3, "minute 0, 90 and 200 — minute 30 overlaps the first");
-        assert_eq!(outcomes(&rows, 15, |_| true).len(), 4, "the other side is its own test");
-        assert_eq!(outcomes(&rows, 5, |_| true).len(), 0, "no result at that horizon");
+        assert_eq!(outcomes(&rows, 15, FRESH, |_| true).len(), 4, "the other side is its own test");
+        assert_eq!(outcomes(&rows, 5, FRESH, |_| true).len(), 0, "no result at that horizon");
 
         let store = crate::store::temp_store("shadow-indep");
         store.with(|s| s["shadow"] = json!({ "samples": rows }));
         let sh = Shadow::new(store.clone(), Arc::new(Tape));
         assert_eq!(sh.rule_result("war|ITA|long", 15).i("n"), 3);
+        assert_eq!(sh.evidence()["by_variant"]["single"]["15"].i("n"), 4, "the Learning tab counts like the trader");
         store.with(|s| s["shadow"]["samples"] = json!([]));
         assert_eq!(sh.rule_result("war|ITA|long", 15).i("n"), 3, "a rule keeps its record after old tests are trimmed");
         assert_eq!(Shadow::new(store.clone(), Arc::new(Tape)).rule_result("war|ITA|short", 15).i("n"), 1, "not rebuilt on restart");
         assert!(!sh.single_source_ok(), "4 independent stories are far from enough");
+        assert_eq!(sh.table().iter().find(|r| r.s("rule") == "war|ITA|long").unwrap()["h15"].i("n"), 3);
     }
 
     struct Tape;
