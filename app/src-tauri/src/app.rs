@@ -58,6 +58,7 @@ const PHONE_SETTINGS: &[&str] = &[
     "corroboration_window_min",
     "min_independent_sources",
     "notify_econ",
+    "notify_health",
     "notify_news",
     "notify_news_min_importance",
     "notify_digest_min_importance",

@@ -252,5 +252,15 @@
   "Проверка идеи (15 мин, {n} новостей): новости {d} против случайного входа (интервал {lo} … {hi}).": "Reality check (15 min, {n} stories): news {d} versus a random entry (interval {lo} … {hi}).",
   "До нашего входа цена уже прошла {b}, после входа — {a} (после комиссий).": "Before our entry the price had already moved {b}; after entry {a} (after costs).",
   "state.json повреждён — сохранён как {kept}, данные восстановлены из {b}": "state.json was damaged — kept as {kept}, data restored from {b}",
-  "state.json повреждён — сохранён как {kept}, резервной копии нет": "state.json was damaged — kept as {kept}, no backup available"
+  "state.json повреждён — сохранён как {kept}, резервной копии нет": "state.json was damaged — kept as {kept}, no backup available",
+  "W1ssLock перезапустился после неожиданной остановки — проверьте журнал": "W1ssLock restarted after an unexpected stop — check the log",
+  "✅ W1ssLock снова в порядке: {what}": "✅ W1ssLock is fine again: {what}",
+  "новости": "news",
+  "ленты новостей": "news feeds",
+  "цены": "prices",
+  "анализ новостей": "news analysis",
+  "новости не обновлялись {m} мин": "news has not updated for {m} min",
+  "больше половины лент новостей с ошибкой ({n} из {t})": "more than half of the news feeds are failing ({n} of {t})",
+  "цены Finnhub не приходят: {e}": "Finnhub prices are not arriving: {e}",
+  "анализ новостей стоит: {n} новостей ждут дольше 30 мин": "news analysis is stuck: {n} stories waiting over 30 min"
 }

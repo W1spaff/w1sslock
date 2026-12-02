@@ -570,6 +570,7 @@ const EN = {
   'от публикации до входа, {n} новостей': 'from publication to entry, {n} stories',
   'после комиссий; цена при публикации известна для {a} из {b} тестов': 'after costs; price at publication known for {a} of {b} tests',
   'Строгий интервал': 'Strict interval',
+  'Сбои приложения: нет новостей или цен, анализ стоит, неожиданный перезапуск': 'App problems: no news or prices, analysis stuck, unexpected restart',
   'Новостей': 'Stories',
   'Что влияет на результат': 'What affects the result',
   'через 5 мин': 'after 5 min',

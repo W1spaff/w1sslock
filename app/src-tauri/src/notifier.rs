@@ -64,6 +64,7 @@ impl Notifier {
         self.trade_alerts(&cfg);
         self.user_alerts();
         self.econ_alerts(&cfg);
+        self.health(&cfg);
         self.summaries(&cfg);
     }
 
@@ -296,15 +297,71 @@ impl Notifier {
         Ok(json!({ "chat_id": chat.s("id"), "name": name }))
     }
 
+    // ---------------------------------------------------------------- the app's own health
+    /// A problem that lasts 15 min is sent once (outside quiet hours); when it clears, one "fixed" message follows.
+    fn health(&self, cfg: &Value) {
+        if !cfg.b("notify_health") {
+            return;
+        }
+        let problems = self.store.read(|s| health_problems(s, cfg));
+        let (mut send, mut fixed) = (vec![], vec![]);
+        self.store.with(|s| {
+            if s.b("unclean_start") {
+                s["unclean_start"] = json!(false);
+                obj_mut(notify(s), "health").insert(
+                    "restart".into(),
+                    json!({ "since": "", "sent": false, "once": true, "text": tr!("W1ssLock перезапустился после неожиданной остановки — проверьте журнал") }),
+                );
+            }
+            let h = obj_mut(notify(s), "health");
+            let gone: Vec<String> = h.iter().filter(|(k, v)| !v.b("once") && !problems.iter().any(|p| &p.0 == *k)).map(|(k, _)| k.clone()).collect();
+            for k in gone {
+                if h.remove(&k).map(|v| v.b("sent")).unwrap_or(false) {
+                    fixed.push(k);
+                }
+            }
+            for (k, text) in &problems {
+                h.entry(k.clone()).or_insert_with(|| json!({ "since": iso(), "sent": false }))["text"] = json!(text);
+            }
+            for (k, v) in h.iter() {
+                if !v.b("sent") && (v.b("once") || minutes_since(&v.s("since")) >= HEALTH_PERSIST_MIN) {
+                    send.push((k.clone(), v.s("text")));
+                }
+            }
+        });
+        if self.quiet_now(cfg) {
+            return; // problems stay unsent and go out when quiet hours end, if they still matter
+        }
+        for (k, text) in send {
+            self.deliver(&format!("⚠️ W1ssLock: {text}"), "health", None, 0);
+            self.store.with(|s| {
+                let h = obj_mut(notify(s), "health");
+                if h.get(&k).map(|v| v.b("once")).unwrap_or(false) {
+                    h.remove(&k);
+                } else if let Some(v) = h.get_mut(&k) {
+                    v["sent"] = json!(true);
+                }
+            });
+        }
+        if !fixed.is_empty() {
+            let what: Vec<String> = fixed.iter().map(|k| health_label(k)).collect();
+            self.deliver(&tr!("✅ W1ssLock снова в порядке: {what}", what = what.join(", ")), "health", None, 0);
+        }
+    }
+
     // ---------------------------------------------------------------- what to send
-    fn allowed_now(&self, cfg: &Value) -> bool {
+    fn quiet_now(&self, cfg: &Value) -> bool {
         let (from, to) = (cfg.i("notify_quiet_from"), cfg.i("notify_quiet_to"));
         if from >= 0 && to >= 0 && from != to {
             let h = Local::now().hour() as i64;
-            let quiet = if from < to { h >= from && h < to } else { h >= from || h < to };
-            if quiet {
-                return false;
-            }
+            return if from < to { h >= from && h < to } else { h >= from || h < to };
+        }
+        false
+    }
+
+    fn allowed_now(&self, cfg: &Value) -> bool {
+        if self.quiet_now(cfg) {
+            return false;
         }
         let sent = self.store.read(|s| {
             s.pointer("/notify/sent_times")
@@ -762,4 +819,61 @@ fn reality_lines(r: &Value) -> Vec<String> {
         ));
     }
     out
+}
+
+const HEALTH_PERSIST_MIN: f64 = 15.0;
+const HEALTH_STALE_MIN: f64 = 30.0;
+
+fn health_label(key: &str) -> String {
+    match key {
+        "news_stale" => tr!("новости"),
+        "feeds" => tr!("ленты новостей"),
+        "prices" => tr!("цены"),
+        "analysis" => tr!("анализ новостей"),
+        _ => key.to_string(),
+    }
+}
+
+/// What the app can see is wrong with itself right now, as (key, message).
+pub fn health_problems(s: &Value, cfg: &Value) -> Vec<(String, String)> {
+    let mut out = vec![];
+    let st = s.get("status").cloned().unwrap_or(Value::Null);
+    let news_at = st["news"].s("at");
+    if !news_at.is_empty() && minutes_since(&news_at) > HEALTH_STALE_MIN {
+        out.push(("news_stale".to_string(), tr!("новости не обновлялись {m} мин", m = minutes_since(&news_at).round() as i64)));
+    }
+    if let Some(feeds) = st["news"]["feeds"].as_object() {
+        let bad = feeds.values().filter(|v| v.as_str() != Some("ok")).count();
+        if !feeds.is_empty() && bad * 2 > feeds.len() {
+            out.push(("feeds".to_string(), tr!("больше половины лент новостей с ошибкой ({n} из {t})", n = bad, t = feeds.len())));
+        }
+    }
+    if !cfg.s("finnhub_key").is_empty() && !cfg.b("demo_prices") && st["prices"].has("error") {
+        out.push(("prices".to_string(), tr!("цены Finnhub не приходят: {e}", e = st["prices"].s("error"))));
+    }
+    let stuck = s.arr("news").iter().filter(|n| !n.has("analysis") && minutes_since(&n.s("fetched_at")) > HEALTH_STALE_MIN).count();
+    if stuck >= 5 {
+        out.push(("analysis".to_string(), tr!("анализ новостей стоит: {n} новостей ждут дольше 30 мин", n = stuck)));
+    }
+    out
+}
+
+#[cfg(test)]
+mod health_tests {
+    use super::*;
+
+    #[test]
+    fn health_sees_stale_news_failing_feeds_prices_and_stuck_analysis() {
+        let ago = |m: i64| iso_at(now() - chrono::Duration::minutes(m));
+        let ok = json!({ "status": { "news": { "at": ago(2), "feeds": { "a": "ok", "b": "ok", "c": "ошибка: 500" } }, "prices": { "ok": true } },
+                         "news": [{ "fetched_at": ago(60), "analysis": { "importance": 2 } }] });
+        let cfg = json!({ "finnhub_key": "k" });
+        assert!(health_problems(&ok, &cfg).is_empty(), "{:?}", health_problems(&ok, &cfg));
+        let news: Vec<Value> = (0..5).map(|_| json!({ "fetched_at": ago(40), "analysis": null })).collect();
+        let bad = json!({ "status": { "news": { "at": ago(50), "feeds": { "a": "ok", "b": "ошибка: x", "c": "ошибка: y" } }, "prices": { "error": "timeout" } },
+                          "news": news });
+        let keys: Vec<String> = health_problems(&bad, &cfg).into_iter().map(|p| p.0).collect();
+        assert_eq!(keys, ["news_stale", "feeds", "prices", "analysis"]);
+        assert!(health_problems(&bad, &json!({ "finnhub_key": "" })).iter().all(|p| p.0 != "prices"), "no key, no price alarm");
+    }
 }

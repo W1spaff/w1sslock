@@ -198,6 +198,7 @@ fn main() {
     app.run(move |handle, event| match event {
         RunEvent::Reopen { .. } => show_main(handle, None),
         RunEvent::ExitRequested { .. } | RunEvent::Exit => {
+            save_core.store.with(|s| s["clean_exit"] = serde_json::json!(true));
             save_core.store.save_if_dirty();
             save_core.feed.save_ticks();
         }

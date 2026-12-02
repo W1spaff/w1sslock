@@ -17,7 +17,7 @@ pub fn default_config() -> Value {
         "demo_prices": false, "start_capital_eur": 10000, "monthly_target_eur": 200, "monthly_stretch_eur": 400,
         "position_size_eur": 1000, "max_open_positions": 8, "hold_minutes": 15, "take_profit_pct": 1.5, "stop_loss_pct": 1.0,
         "fee_pct_per_side": 0.10, "min_confidence": 0.6, "learning_mode": true, "max_signal_age_min": 45, "max_premove_pct": 1.5,
-        "daily_loss_limit_eur": 100, "max_trades_per_day": 20, "event_pause_min": 15, "notify_econ": true,
+        "daily_loss_limit_eur": 100, "max_trades_per_day": 20, "event_pause_min": 15, "notify_econ": true, "notify_health": true,
         "corroboration_window_min": 120, "min_independent_sources": 2, "max_claude_calls_per_hour": 20, "monobank_token": "",
         "broker_url_template": "", "finance_backfill_months": 12,
         "notify_telegram_token": "", "notify_telegram_chat": "", "notify_imessage_to": "", "notify_whatsapp_phone": "",
@@ -123,6 +123,9 @@ impl Store {
         }
         i18n::set_language(&config.s("language"));
         let mut state = merge(fresh_state(), load_state(&dir, &state_path));
+        // clean_exit is set on a normal quit; false at start means the last run stopped unexpectedly
+        state["unclean_start"] = json!(state.get("clean_exit") == Some(&json!(false)));
+        state["clean_exit"] = json!(false);
         let fin = merge(fresh_finance(), state.get("finance").cloned());
         state["finance"] = fin;
         let s = Store {
