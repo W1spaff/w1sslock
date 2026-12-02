@@ -447,7 +447,17 @@ impl Analyzer {
             Err(e) => {
                 log(tr!("Ошибка анализа ИИ — {e}. Использую правила.", e = e));
                 self.store.status("claude", json!({ "error": e }));
-                HashMap::new()
+                // an answer cut off mid-JSON means the batch was too long for one reply: try each half once
+                let mut r = HashMap::new();
+                if batch.len() > 1 && e.contains("EOF while parsing") {
+                    for half in batch.chunks(batch.len().div_ceil(2)) {
+                        match self.ai_analysis(half) {
+                            Ok(x) => r.extend(x),
+                            Err(e) => log(tr!("Ошибка анализа ИИ — {e}. Использую правила.", e = e)),
+                        }
+                    }
+                }
+                r
             }
         };
         let ids: HashSet<String> = batch.iter().map(|n| n.s("id")).collect();
@@ -607,6 +617,33 @@ impl Analyzer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_cut_off_answer_is_retried_in_halves() {
+        // the fake model runs out of room when asked about more than 2 items at once
+        fn fake(_: &str, user: &str) -> Result<String, String> {
+            let ids: Vec<&str> = user.split("\"id\": \"").skip(1).map(|r| r.split('"').next().unwrap_or("")).collect();
+            if ids.len() > 2 {
+                return Ok("{\"items\": [{\"id\": \"n0\", \"summary_en\": \"cut".into());
+            }
+            Ok(json!({ "items": ids.iter().map(|i| json!({ "id": i, "importance": 3, "signals": [] })).collect::<Vec<_>>() }).to_string())
+        }
+        let store = crate::store::temp_store("ai-halves");
+        let mut cfg = Map::new();
+        cfg.insert("ai_engine".into(), json!("claude"));
+        store.update_config(&cfg);
+        store.with(|s| {
+            s["news"] = json!((0..4)
+                .map(|i| json!({ "id": format!("n{i}"), "title": format!("Item {i}"), "published_at": iso(),
+                                 "analysis": { "engine": "rules", "ai_pending": true } }))
+                .collect::<Vec<_>>())
+        });
+        crate::llm::set_fake(Some(fake));
+        let done = Analyzer::new(store.clone(), Arc::new(crate::trader::Learner::new(store.clone()))).ai_pass();
+        crate::llm::set_fake(None);
+        assert_eq!(done, 4, "both halves of 2 fit");
+        assert!(store.read(|s| s.arr("news").iter().all(|n| n["analysis"].s("engine") == "claude")));
+    }
     fn ra(t: &str) -> Value {
         rule_analysis(&json!({ "title": t, "summary": "", "tier": 2 }))
     }
