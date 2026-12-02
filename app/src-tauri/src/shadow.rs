@@ -40,6 +40,32 @@ fn sh(s: &Value) -> &Value {
     s.get("shadow").unwrap_or(&Value::Null)
 }
 
+/// Adds a finished verified/single test to the never-trimmed per-rule totals `indep`, unless it starts within
+/// OVERLAP_MIN of the last counted test on the same ticker and side (same rule as `independent`).
+fn count_independent(shv: &mut Value, x: &Value) {
+    if !["verified", "single"].contains(&x.s("variant").as_str()) {
+        return;
+    }
+    let side = format!("{}|{}", x.s("ticker"), x.s("dir"));
+    if let Some(t) = parse_time(&x.s("at")) {
+        let last = shv.get("indep_last").and_then(|o| o.get(&side)).and_then(|v| v.as_str()).and_then(parse_time);
+        if last.map(|l| (t - l).num_minutes().abs() < OVERLAP_MIN).unwrap_or(false) {
+            return;
+        }
+        obj_mut(shv, "indep_last").insert(side, json!(iso_at(last.map(|l| l.max(t)).unwrap_or(t))));
+    }
+    let rule = rule_key(&x.s("event"), &x.s("ticker"), &x.s("dir"));
+    let rv = obj_mut(shv, "indep").entry(rule).or_insert_with(|| json!({}));
+    for (h, v) in x.get("out").and_then(|o| o.as_object()).into_iter().flatten() {
+        let ret = num(v);
+        let c = obj_mut(rv, h);
+        let (n, sum, wins) = (c.get("n").map(num).unwrap_or(0.0), c.get("sum").map(num).unwrap_or(0.0), c.get("wins").map(num).unwrap_or(0.0));
+        c.insert("n".into(), json!(n as i64 + 1));
+        c.insert("sum".into(), fnum(sum + ret));
+        c.insert("wins".into(), json!(wins as i64 + i64::from(ret > 0.0)));
+    }
+}
+
 fn samples_ref(s: &Value) -> &[Value] {
     sh(s).get("samples").and_then(|v| v.as_array()).map(|a| a.as_slice()).unwrap_or(&[])
 }
@@ -88,21 +114,16 @@ fn outcomes(samples: &[Value], h: i64, keep: impl Fn(&Value) -> bool) -> Vec<f64
     let hs = h.to_string();
     let rows: Vec<&Value> = samples
         .iter()
-        .filter(|x| ["verified", "single"].contains(&x.s("variant").as_str()) && x.get("out").and_then(|o| o.get(&hs)).is_some() && keep(x))
+        .filter(|x| ["verified", "single"].contains(&x.s("variant").as_str()) && x.get("out").and_then(|o| o.get(&hs)).is_some())
         .collect();
-    story_means(independent(&rows).into_iter().map(|x| (story_of(x), num(&x["out"][&hs]))).collect())
-}
-
-fn summary(v: &[f64]) -> Value {
-    let n = v.len();
-    json!({ "n": n, "avg": if n == 0 { 0.0 } else { round(v.iter().sum::<f64>() / n as f64, 3) },
-            "win_rate": if n == 0 { Value::Null } else { fnum(round(v.iter().filter(|r| **r > 0.0).count() as f64 * 100.0 / n as f64, 1)) } })
+    story_means(independent(&rows).into_iter().filter(|x| keep(x)).map(|x| (story_of(x), num(&x["out"][&hs]))).collect())
 }
 
 /// One net result per news story: tickers from one headline move together, so counting them separately fakes certainty.
+/// `rows` must already be `independent`.
 fn per_story(rows: &[&Value], hold: i64, tp: Option<f64>, sl: Option<f64>, cost: &dyn Fn(&Value) -> f64) -> Vec<f64> {
     let mut g: BTreeMap<String, (f64, f64)> = BTreeMap::new();
-    for x in independent(rows) {
+    for x in rows {
         let key = story_of(x);
         let e = g.entry(key).or_default();
         e.0 += Shadow::simulate(x, hold, tp, sl, cost(x));
@@ -135,9 +156,11 @@ fn grid(rows: &[&Value], cost: &dyn Fn(&Value) -> f64) -> Vec<Value> {
 
 /// Picks a strategy on the older stories, then requires it to stay positive on the newer ones it was not picked on.
 fn pick_proven(rows: &[Value], cost: &dyn Fn(&Value) -> f64) -> Option<Value> {
+    // before the split, so one price move cannot land in both the training and the holdout part
+    let rows = independent(&rows.iter().collect::<Vec<_>>());
     let story = story_of;
     let (mut order, mut seen): (Vec<String>, std::collections::HashSet<String>) = (vec![], Default::default());
-    for x in rows {
+    for x in &rows {
         let k = story(x);
         if seen.insert(k.clone()) {
             order.push(k);
@@ -228,6 +251,18 @@ impl Shadow {
             }
             for (k, d) in [("pending", json!([])), ("stats", json!({})), ("done", json!(0)), ("dropped", json!(0)), ("controls", json!([]))] {
                 o.entry(k).or_insert(d);
+            }
+        });
+        store.with(|s| {
+            let st = &mut s["shadow"];
+            if !st.has("indep") {
+                // first start with independent totals: build them from the tests still on record
+                let mut rows = st.arr("samples");
+                rows.sort_by_key(|x| x.s("at"));
+                st["indep"] = json!({});
+                for x in &rows {
+                    count_independent(st, x);
+                }
             }
         });
         Shadow { store, market, terminal: OnceLock::new(), watched: Mutex::new((None, 0)) }
@@ -458,6 +493,7 @@ impl Shadow {
                     }
                 }
             }
+            count_independent(shv, &x);
             shv["done"] = json!(shv.i("done") + 1);
             let samples = arr_mut(shv, "samples");
             samples.push(x);
@@ -471,14 +507,21 @@ impl Shadow {
     // ---------------------------------------------------------------- results used by the trader
     /// The trader's evidence for one rule: independent stories only (see `independent`), not raw test counts.
     pub fn rule_result(&self, rule: &str, horizon: i64) -> Value {
-        self.store.read(|s| summary(&outcomes(samples_ref(s), horizon, |x| rule_key(&x.s("event"), &x.s("ticker"), &x.s("dir")) == rule)))
+        self.store
+            .read(|s| agg(&sh(s).get("indep").and_then(|v| v.get(rule)).and_then(|v| v.get(horizon.to_string())).into_iter().collect::<Vec<_>>()))
     }
 
     pub fn best_hold(&self, event: &str) -> Option<i64> {
         self.store.read(|s| {
             let mut best: Option<(i64, f64)> = None;
             for h in HORIZONS {
-                let a = summary(&outcomes(samples_ref(s), h, |x| x.s("event") == event));
+                let hs = h.to_string();
+                let rows: Vec<&Value> = sh(s)
+                    .get("indep")
+                    .and_then(|v| v.as_object())
+                    .map(|o| o.iter().filter(|(k, _)| k.starts_with(&format!("{event}|"))).filter_map(|(_, v)| v.get(&hs)).collect())
+                    .unwrap_or_default();
+                let a = agg(&rows);
                 if a.i("n") >= MIN_SAMPLES * 2 && best.map(|b| a.f("avg") > b.1).unwrap_or(true) {
                     best = Some((h, a.f("avg")));
                 }
@@ -554,7 +597,7 @@ impl Shadow {
     pub fn strategies(&self, f: &Value) -> Vec<Value> {
         let cfg = self.store.config();
         let rows = self.complete(f);
-        grid(&rows.iter().collect::<Vec<_>>(), &|x: &Value| 2.0 * cost_pct(&x.s("ticker"), &cfg))
+        grid(&independent(&rows.iter().collect::<Vec<_>>()), &|x: &Value| 2.0 * cost_pct(&x.s("ticker"), &cfg))
     }
 
     fn slice_key(dim: &str, x: &Value) -> String {
@@ -773,8 +816,11 @@ mod tests {
 
         let store = crate::store::temp_store("shadow-indep");
         store.with(|s| s["shadow"] = json!({ "samples": rows }));
-        let sh = Shadow::new(store, Arc::new(Tape));
+        let sh = Shadow::new(store.clone(), Arc::new(Tape));
         assert_eq!(sh.rule_result("war|ITA|long", 15).i("n"), 3);
+        store.with(|s| s["shadow"]["samples"] = json!([]));
+        assert_eq!(sh.rule_result("war|ITA|long", 15).i("n"), 3, "a rule keeps its record after old tests are trimmed");
+        assert_eq!(Shadow::new(store.clone(), Arc::new(Tape)).rule_result("war|ITA|short", 15).i("n"), 1, "not rebuilt on restart");
         assert!(!sh.single_source_ok(), "4 independent stories are far from enough");
     }
 

@@ -245,11 +245,18 @@ pub const ROUTINE_KEEP_HOURS: i64 = 6;
 pub fn prune_unimportant(s: &mut Value) -> Vec<(String, chrono::DateTime<chrono::Utc>)> {
     let cutoff = now() - chrono::Duration::hours(ROUTINE_KEEP_HOURS);
     // stories with a real position; the story flag "traded" only means the trader looked at it (nearly all of them)
-    let mut keep_stories: HashSet<String> = ["trades", "positions"].iter().flat_map(|k| s.arr(k)).map(|t| t.s("story")).filter(|k| !k.is_empty()).collect();
+    let mut keep_stories: HashSet<String> =
+        ["trades", "positions"].iter().flat_map(|k| s.arr(k)).map(|t| t.s("story")).filter(|k| !k.is_empty()).collect();
     keep_stories.extend(
         s.get("stories")
             .and_then(|v| v.as_object())
-            .map(|o| o.iter().filter(|(_, st)| st.i("importance") >= 3).map(|(k, _)| k.clone()).collect::<Vec<_>>())
+            // a looked-at story with signals stays too: dropping it would let a follow-up headline look like fresh news
+            .map(|o| {
+                o.iter()
+                    .filter(|(_, st)| st.i("importance") >= 3 || (st.b("traded") && !st.arr("signals").is_empty()))
+                    .map(|(k, _)| k.clone())
+                    .collect::<Vec<_>>()
+            })
             .unwrap_or_default(),
     );
     let mut removed = vec![];
@@ -307,7 +314,8 @@ mod tests {
     fn prunes_only_old_routine_news() {
         let ago = |h: i64| iso_at(now() - chrono::Duration::hours(h));
         let mut s = json!({
-            "stories": { "big": { "importance": 4 }, "done": { "traded": true, "importance": 2 }, "looked": { "traded": true, "importance": 2 } },
+            "stories": { "big": { "importance": 4 }, "done": { "traded": true, "importance": 2 }, "looked": { "traded": true, "importance": 2 },
+                           "skipped": { "traded": true, "importance": 2, "signals": [{ "ticker": "SPY" }] } },
             "trades": [{ "story": "done" }],
             "news": [
                 { "id": "old_routine", "published_at": ago(10), "analysis": { "importance": 2 } },
@@ -316,13 +324,14 @@ mod tests {
                 { "id": "old_in_big_story", "published_at": ago(10), "analysis": { "importance": 2 }, "story": "big" },
                 { "id": "old_traded", "published_at": ago(10), "analysis": { "importance": 1 }, "story": "done" },
                 { "id": "old_only_looked_at", "published_at": ago(10), "analysis": { "importance": 2 }, "story": "looked" },
+                { "id": "old_signal_not_traded", "published_at": ago(10), "analysis": { "importance": 2 }, "story": "skipped" },
                 { "id": "old_ai_pending", "published_at": ago(10), "analysis": { "importance": 2, "ai_pending": true } },
                 { "id": "old_unanalysed", "published_at": ago(10), "analysis": null }
             ]
         });
         let removed = prune_unimportant(&mut s);
         assert_eq!(removed.iter().map(|r| r.0.as_str()).collect::<Vec<_>>(), vec!["old_routine", "old_only_looked_at"]);
-        assert_eq!(s.arr("news").len(), 6);
+        assert_eq!(s.arr("news").len(), 7);
     }
     #[test]
     fn pruned_news_is_not_downloaded_again_after_a_restart() {
